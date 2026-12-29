@@ -29,19 +29,19 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 [Sidebar](#sidebar) · [UI Themes](#ui-themes) · [Overview](#overview) · [Usage](#usage)
 
-*Select a screenshot to enlarge it. These views were captured in a test Pi with fictional projects and sample usage data.*
+*Select a screenshot to enlarge it. Sidebar, Overview and Usage use the opinionated Elanor theme. The projects and usage figures are examples from a test Pi.*
 
 ### Sidebar
 
 [IA + Sidebar Usability 0.1.9 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
 
-**Desktop · Radius** — Keep **East coast walks** pinned while you fold the project tree, or collapse the sidebar to an icon strip. Home, Settings and the sidebar toggle stay beside the machine switcher.
+**Desktop · Radius** — Keep **East coast walks** pinned while you fold **Projects** and **More**, or collapse the sidebar to an icon strip. Home, Settings and the sidebar toggle stay beside the machine switcher.
 
-[![Expanded, folded and compact sidebars under the Radius header. The compact strip keeps New, Search, Inbox and Plugins visible.](docs/screenshots/sidebar-desktop.webp)](docs/screenshots/sidebar-desktop.webp?raw=true)
+[![Three sidebars under the Radius header: expanded, folded with only Pinned open, and compact with New, Search, Inbox and Plugins visible.](docs/screenshots/sidebar-desktop.webp?v=2)](docs/screenshots/sidebar-desktop.webp?raw=true&v=2)
 
 **Mobile · Radius** — Tap the sidebar button at the top left to open the drawer. Home and Settings stay in place above the project list, and the quick actions stay at the bottom.
 
-[![The same phone with the sidebar closed and open. The Radius header stays in place above the chat and the drawer with pinned sessions, projects and quick actions.](docs/screenshots/sidebar-mobile.webp)](docs/screenshots/sidebar-mobile.webp?raw=true)
+[![The same phone with the sidebar closed and open. The Radius header stays in place above the chat and the drawer with pinned sessions, projects and quick actions.](docs/screenshots/sidebar-mobile.webp?v=2)](docs/screenshots/sidebar-mobile.webp?raw=true&v=2)
 
 ### UI Themes
 
@@ -59,7 +59,7 @@ Compare the same conversation in **opinionated Elanor**, **E-ink**, **smeidu’s
 
 Open a Coding project to see what changed since your last visit. Here, the team has pinned a publishing decision, Pi has a draft ready for review, and the next task is to verify the route length.
 
-[![Island field guide with a pinned decision, a trail introduction ready for review, recent activity and tasks in To do, In progress and Done.](docs/screenshots/overview.webp)](docs/screenshots/overview.webp?raw=true)
+[![Island field guide with a pinned decision, a trail introduction ready for review, recent activity and tasks in To do, In progress and Done.](docs/screenshots/overview.webp?v=2)](docs/screenshots/overview.webp?raw=true&v=2)
 
 ### Usage
 
@@ -67,7 +67,7 @@ Open a Coding project to see what changed since your last visit. Here, the team 
 
 Check the percentage **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radius. Hover, focus or tap the meter for reset times. These sample readings show the Codex thread footer and the monthly Radius allowance on Home.
 
-[![Sample Codex meters show 36% used over five hours and 68% for the week, with reset times. Radius shows 42% of the monthly allowance used.](docs/screenshots/usage.webp)](docs/screenshots/usage.webp?raw=true)
+[![Sample Codex meters show 36% used over five hours and 68% for the week, with reset times. Radius shows 42% of the monthly allowance used.](docs/screenshots/usage.webp?v=2)](docs/screenshots/usage.webp?raw=true&v=2)
 
 **Usage is optional and owner-only.** Enabling it allows read-only quota checks against the accounts connected to this Pi. Claude, Codex and Grok use unofficial endpoints. Read the [provider and privacy notes](plugins/pi-roam-ux-reframe-usage/README.md) before enabling.
 
