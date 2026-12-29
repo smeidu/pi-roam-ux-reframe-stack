@@ -1,8 +1,8 @@
 {
   "name": "ux-reframe-stack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "UI Themes, Overview, Sidebar and Usage for Pi Roam in one Git source.",
+  "description": "UI Themes, Overview, Sidebar, Usage and Home for Pi Roam in one Git source.",
   "type": "module",
   "repository": "github:smeidu/ux-reframe-stack",
   "engines": { "node": ">=26.15.1" },

@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "smeidu.reframe.home",
+	"version": "0.1.0",
+	"title": "UX-reframe · Home",
+	"description": "Pick up your last viewed session from a Work tile on Pi Roam Home.",
+	"requires": ["pi.home", "pi.coding", "pi.providers"]
+}

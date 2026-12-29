@@ -1,0 +1,36 @@
+import { homeViewUX } from "./plugin.ts";
+
+export const messages = homeViewUX.messages({
+	en: {
+		work: "Work",
+		home: "Back to Home",
+		loading: "Looking for your sessions…",
+		unavailable: "Work isn’t available here.",
+		resume: "Back to work",
+		lastViewed: "Last viewed by you",
+		allProjects: "All projects",
+		openProjects: "Open projects",
+		browse: "Browse projects and sessions",
+		newSession: "New session",
+		recent: "Recently viewed",
+		noProject: "No project",
+		empty: "Sessions you open in Coding will appear here on this device.",
+		failed: "Some sessions couldn’t be loaded.",
+	},
+	de: {
+		work: "Arbeit",
+		home: "Zur Startseite",
+		loading: "Deine Sitzungen werden gesucht…",
+		unavailable: "Die Arbeitsansicht ist hier nicht verfügbar.",
+		resume: "Weiterarbeiten",
+		lastViewed: "Zuletzt von dir geöffnet",
+		allProjects: "Alle Projekte",
+		openProjects: "Projekte öffnen",
+		browse: "Projekte und Sitzungen ansehen",
+		newSession: "Neue Sitzung",
+		recent: "Zuletzt geöffnet",
+		noProject: "Kein Projekt",
+		empty: "Sitzungen, die du in Coding öffnest, erscheinen hier auf diesem Gerät.",
+		failed: "Einige Sitzungen konnten nicht geladen werden.",
+	},
+});
