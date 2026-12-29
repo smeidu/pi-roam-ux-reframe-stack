@@ -37,7 +37,9 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 Compare the same conversation in **opinionated Elanor**, **E-ink**, **smeidu’s choice** and **Pineapple**. Your choice follows your sign-in on this Pi without changing anyone else’s view.
 
-[![Four versions of a coastal walk chat: teal Send in Elanor, black outlines in E-ink, warm peach in smeidu’s choice and a pixel-art sunset in Pineapple.](docs/screenshots/ui-themes.webp)](docs/screenshots/ui-themes.webp?raw=true)
+<a href="docs/screenshots/ui-themes-motion.webp?raw=true"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/main/docs/screenshots/ui-themes-motion.webp"><img src="docs/screenshots/ui-themes.webp" alt="The same coastal walk chat in Elanor, E-ink, smeidu’s choice and Pineapple. A miniature pineapple beside the fourth label previews Pi’s working indicator."></picture></a>
+
+*The pineapple beside the theme name is the actual working indicator, enlarged here. While Pi works, it grows, winks and stacks into rings.*
 
 ### Overview
 
