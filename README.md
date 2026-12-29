@@ -1,6 +1,6 @@
 # Pi Roam · UX-reframe Stack
 
-Four plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed from one Git source. Choose a theme, find your sessions, catch up on a project and check subscription usage without leaving a thread.
+Four plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed from one Git source. Find your sessions in the sidebar, choose a theme, catch up on a project and check subscription usage without leaving a thread.
 
 [Design study & installation guide](https://roam-reframed.smeidu.com/#install) · [Screenshots & individual plugins](#whats-included)
 
@@ -12,7 +12,7 @@ Four plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed 
    git:github.com/smeidu/pi-roam-ux-reframe-stack@main
    ```
 
-2. Review **UI Themes**, **Overview**, **IA + Sidebar Usability** and **Usage**, then install and apply. Plugins can access your Pi’s data. Only install sources you trust.
+2. Review **IA + Sidebar Usability**, **UI Themes**, **Overview** and **Usage**, then install and apply. Plugins can access your Pi’s data. Only install sources you trust.
 3. Open **Coding** for the sidebar and click a project name for Overview. In **Your settings → Preferences → Appearance**, turn on **UX-reframe · UI Themes** and, if wanted, **UX-reframe · Usage**. Both switches start off. Usage is for Pi owners only.
 
 **Already installed one of these?** Don’t add a second copy of the same plugin. Keep your individual sources, or remove those sources in Plugins before installing the stack. Pi retains plugin data when a source is removed. The stack uses the same plugin IDs. On a shared Pi, check with teammates before switching.
@@ -27,9 +27,21 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 ## What’s included
 
-[UI Themes](#ui-themes) · [Overview](#overview) · [Sidebar](#sidebar) · [Usage](#usage)
+[Sidebar](#sidebar) · [UI Themes](#ui-themes) · [Overview](#overview) · [Usage](#usage)
 
 *Select a screenshot to enlarge it. These views were captured in a test Pi with fictional projects and sample usage data.*
+
+### Sidebar
+
+[IA + Sidebar Usability 0.1.9 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
+
+**Desktop · Radius** — Keep **East coast walks** pinned while you fold the project tree, or collapse the sidebar to an icon strip. Home, Settings and the sidebar toggle stay beside the machine switcher.
+
+[![Expanded, folded and compact sidebars under the Radius header. The compact strip keeps New, Search, Inbox and Plugins visible.](docs/screenshots/sidebar.webp)](docs/screenshots/sidebar.webp?raw=true)
+
+**Mobile · Radius** — Tap the sidebar button at the top left to open the drawer. Home and Settings stay in place above the project list, and the quick actions stay at the bottom.
+
+[![The same phone with the sidebar closed and open. The Radius header stays in place above the chat and the drawer with pinned sessions, projects and quick actions.](docs/screenshots/sidebar-mobile.webp)](docs/screenshots/sidebar-mobile.webp?raw=true)
 
 ### UI Themes
 
@@ -48,14 +60,6 @@ Compare the same conversation in **opinionated Elanor**, **E-ink**, **smeidu’s
 Open a Coding project to see what changed since your last visit. Here, the team has pinned a publishing decision, Pi has a draft ready for review, and the next task is to verify the route length.
 
 [![Island field guide with a pinned decision, a trail introduction ready for review, recent activity and tasks in To do, In progress and Done.](docs/screenshots/overview.webp)](docs/screenshots/overview.webp?raw=true)
-
-### Sidebar
-
-[IA + Sidebar Usability 0.1.9 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
-
-Keep **East coast walks** pinned while you fold the project tree, or collapse the entire sidebar to an icon strip. New, Search and Inbox stay within reach.
-
-[![Expanded, folded and compact Coding sidebars showing a pinned session, project folders and the action buttons.](docs/screenshots/sidebar.webp)](docs/screenshots/sidebar.webp?raw=true)
 
 ### Usage
 
