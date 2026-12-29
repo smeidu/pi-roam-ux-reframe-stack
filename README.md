@@ -2,7 +2,7 @@
 
 Four plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed from one Git source. Choose a theme, find your sessions, catch up on a project and check subscription usage without leaving a thread.
 
-[Design study & installation guide](https://roam-reframed.smeidu.com/#install) · [Individual plugins](#whats-included)
+[Design study & installation guide](https://roam-reframed.smeidu.com/#install) · [Screenshots & individual plugins](#whats-included)
 
 ## Install all four
 
@@ -27,14 +27,43 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 ## What’s included
 
-| Plugin · standalone install guide | Version | Where to start |
-| --- | --- | --- |
-| [UI Themes](https://github.com/smeidu/pi-roam-ux-reframe-themes#install) | 0.1.8 | Choose opinionated Elanor, E-ink, smeidu’s choice or Pineapple. Your selection follows your sign-in on this Pi. |
-| [Overview](https://github.com/smeidu/pi-roam-ux-reframe-overview#install) | 0.2.2 | Open a Coding project for live sessions, decisions, shared tasks and draft review. |
-| [IA + Sidebar Usability](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install) | 0.1.9 | Fold Pinned, Projects and More, or collapse the sidebar into a compact rail. |
-| [Usage](https://github.com/smeidu/pi-roam-ux-reframe-usage#install) | 0.2.0 | See percentages **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radius, when supported. |
+[UI Themes](#ui-themes) · [Overview](#overview) · [Sidebar](#sidebar) · [Usage](#usage)
 
-**Usage is optional.** Enabling it allows read-only quota checks against the accounts connected to this Pi. Claude, Codex and Grok use unofficial endpoints. Read the [provider and privacy notes](plugins/pi-roam-ux-reframe-usage/README.md) before enabling.
+*Select a screenshot to enlarge it. These views were captured in a test Pi with fictional projects and sample usage data.*
+
+### UI Themes
+
+[0.1.8 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-themes#install)
+
+Compare the same conversation in **opinionated Elanor**, **E-ink**, **smeidu’s choice** and **Pineapple**. Your choice follows your sign-in on this Pi without changing anyone else’s view.
+
+[![Four versions of a coastal walk chat: teal Send in Elanor, black outlines in E-ink, warm peach in smeidu’s choice and a pixel-art sunset in Pineapple.](docs/screenshots/ui-themes.webp)](docs/screenshots/ui-themes.webp?raw=true)
+
+### Overview
+
+[0.2.2 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
+
+Open a Coding project to see what changed since your last visit. Here, the team has pinned a publishing decision, Pi has a draft ready for review, and the next task is to verify the route length.
+
+[![Island field guide with a pinned decision, a trail introduction ready for review, recent activity and tasks in To do, In progress and Done.](docs/screenshots/overview.webp)](docs/screenshots/overview.webp?raw=true)
+
+### Sidebar
+
+[IA + Sidebar Usability 0.1.9 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
+
+Keep **East coast walks** pinned while you fold the project tree, or collapse the entire sidebar to an icon strip. New, Search and Inbox stay within reach.
+
+[![Expanded, folded and compact Coding sidebars showing a pinned session, project folders and the action buttons.](docs/screenshots/sidebar.webp)](docs/screenshots/sidebar.webp?raw=true)
+
+### Usage
+
+[0.2.0 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-usage#install)
+
+Check the percentage **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radius. Hover, focus or tap the meter for reset times. These sample readings show the Codex thread footer and the monthly Radius allowance on Home.
+
+[![Sample Codex meters show 36% used over five hours and 68% for the week, with reset times. Radius shows 42% of the monthly allowance used.](docs/screenshots/usage.webp)](docs/screenshots/usage.webp?raw=true)
+
+**Usage is optional and owner-only.** Enabling it allows read-only quota checks against the accounts connected to this Pi. Claude, Codex and Grok use unofficial endpoints. Read the [provider and privacy notes](plugins/pi-roam-ux-reframe-usage/README.md) before enabling.
 
 ## Updates and removal
 
