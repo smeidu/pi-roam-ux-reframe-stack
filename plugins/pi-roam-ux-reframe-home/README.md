@@ -14,7 +14,7 @@ Pi Roam 1.12 exposes an additive tile extension, not a way to replace the built-
 
 ## Install
 
-Part of the [UX-reframe collection](https://github.com/search?q=user%3Asmeidu+topic%3Api-roam-ux-reframe&type=repositories). If you already use [UX-reframe Stack](https://github.com/smeidu/ux-reframe-stack), update that source to 0.2.0 or later instead of adding a duplicate.
+Part of the [UX-reframe collection](https://github.com/search?q=user%3Asmeidu+topic%3Api-roam-ux-reframe&type=repositories). If you already use [Pi Roam · UX-reframe Stack](https://github.com/smeidu/pi-roam-ux-reframe-stack), update that source to 0.2.0 or later instead of adding a duplicate.
 
 1. As Pi owner, open **Plugins → Add and update → Add plugin**. Paste:
 

@@ -1,4 +1,4 @@
-# UX-reframe Stack
+# Pi Roam · UX-reframe Stack
 
 Five plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed from one Git source. Choose a theme, find your sessions, catch up on a project and check subscription usage without leaving a thread.
 
@@ -9,7 +9,7 @@ Five plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed 
 1. As a **Pi owner**, open **Plugins → Add plugin**. Paste this source:
 
    ```text
-   git:github.com/smeidu/ux-reframe-stack@main
+   git:github.com/smeidu/pi-roam-ux-reframe-stack@main
    ```
 
 2. Review **UI Themes**, **Overview**, **IA + Sidebar Usability**, **Usage** and **Home**, then install and apply. Plugins can access your Pi’s data. Only install sources you trust.
@@ -22,7 +22,7 @@ Five plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed 
 With Pi Roam running, use this **instead of** the steps to add a source above:
 
 ```sh
-pi-roam plugin install git:github.com/smeidu/ux-reframe-stack@main
+pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 ```
 
 ## What’s included
@@ -40,7 +40,7 @@ pi-roam plugin install git:github.com/smeidu/ux-reframe-stack@main
 ## Updates and removal
 
 - Tested with **Pi Roam 1.12.0** and its standard built-in plugins. Other plugins replacing the same UI components can conflict.
-- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/ux-reframe-stack@v0.2.0` instead. The stack updates as one source, not automatically with each standalone repository.
+- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.2.0` instead. The stack updates as one source, not automatically with each standalone repository.
 - Turn individual plugins off in **Plugins** and apply. To remove all five, remove the stack source.
 
 ## How the stack is built
