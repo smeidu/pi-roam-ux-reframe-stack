@@ -1,0 +1,37 @@
+## [0.1.8]
+
+- **smeidu’s choice** returns the chat window to a flat Ember red. The gradient, paper texture and pixel fragments are gone.
+
+## [0.1.7]
+
+- **smeidu’s choice** uses the approved Apricot mist chat background: warmth at both edges, a 44% gradient and 71% paper texture. The sidebar and pixel fragments stay.
+
+## [0.1.6]
+
+- **Pineapple** gives human messages a soft yellow card and black text, so they stand apart from Pi’s dark glass answers.
+
+## [0.1.5]
+
+- **smeidu’s choice** uses the approved Honey linen chat background: warmth from the top, light paper texture, and small Pi-coloured pixel fragments in the upper corners. The sidebar is unchanged.
+
+## [0.1.4]
+
+- **smeidu’s choice** uses a warmer sidebar and a brighter, softer chat background. The original tan still highlights the selected session. Update IA + Sidebar Usability to 0.1.2 or later if installed.
+
+## [0.1.3]
+
+- **Pineapple** replaces the rainforest illustration with Sunset Save Point, an original pixel-art Hawaiian beach. Four compositions keep the cove and pineapples in view across wide screens, narrow panes and phones.
+- Updated the theme picker and previews. The dark glass cards, golden controls and working pineapple are unchanged.
+
+## [0.1.2]
+
+- **smeidu’s choice** shortens the composer’s model label to names like Astra, Grok and Opus. The thinking level, model selection, search and full dropdown labels are unchanged.
+
+## [0.1.1]
+
+- **smeidu’s choice** now matches Ember · Light on the UX-reframe microsite. Brown-red replaces blue, with a warm tan chat background, cream surfaces, rounded corners and a circular Send button.
+- The theme picker shows the new palette. Existing selections carry over.
+
+## [0.1.0]
+
+First public release of UX-reframe · UI Themes. Includes opinionated Elanor, E-ink, smeidu’s choice and Pineapple, with per-person preferences and English and German controls. Existing local theme preferences carry over.

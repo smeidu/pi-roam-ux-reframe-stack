@@ -1,0 +1,418 @@
+/* The surrounding chrome and typography belong to the host, including user themes. */
+.ro-overview {
+	--ink: var(--semantic-color-text-primary);
+	--sub: var(--semantic-color-text-secondary);
+	--line: var(--semantic-color-border-secondary);
+	--paper: var(--semantic-color-background-canvas);
+	--link: var(--semantic-color-text-link);
+	--fill: var(--semantic-color-background-fill-primary);
+	--gold: #f1be58;
+	--blue: #4e9abf;
+	--green: #6ab98e;
+	--coral: #f08f88;
+	--lilac: #baaedf;
+	container-type: inline-size;
+	width: 100%;
+	min-width: 0;
+	height: 100%;
+	overflow: auto;
+	color: var(--ink);
+	font: var(--semantic-typography-ui-primary);
+	line-height: 1.45;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+.ro-inner {
+	max-width: 68rem;
+	margin: auto;
+	padding: clamp(14px, 3cqw, 38px);
+}
+.ro-overview :where(h2, h3, h4, p, fieldset, blockquote) {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+.ro-overview :is(h2, h3, h4, strong) {
+	font-weight: 620;
+	letter-spacing: -0.012em;
+	line-height: 1.28;
+}
+.ro-overview h2 {
+	font-size: 1.55rem;
+}
+.ro-overview h3 {
+	font-size: 1.15rem;
+}
+.ro-overview h4 {
+	font-size: 1.03rem;
+}
+.ro-overview small {
+	font-size: 0.875rem;
+	color: var(--sub);
+}
+.ro-head,
+.ro-row,
+.ro-tabs,
+.ro-task,
+.ro-sessions a {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+}
+.ro-head {
+	border-bottom: 1px solid var(--line);
+	padding-bottom: 1rem;
+	margin-bottom: 1.1rem;
+	justify-content: space-between;
+	flex-wrap: wrap;
+}
+.ro-row {
+	flex-wrap: wrap;
+}
+.ro-overview :is(button, input, textarea, select) {
+	border-radius: 3px;
+	border: 1px solid var(--semantic-color-border-primary);
+	padding: 0.43rem 0.8rem;
+	font: inherit;
+	color: inherit;
+	background: var(--paper);
+	min-width: 0;
+	max-width: 100%;
+}
+.ro-overview button {
+	cursor: pointer;
+	font-size: 0.94rem;
+	line-height: 1.3;
+	min-height: 2.15rem;
+}
+.ro-overview button:disabled {
+	cursor: default;
+}
+.ro-overview button:disabled:not([aria-pressed="true"]) {
+	opacity: 0.6;
+}
+.ro-overview :is(button:enabled:hover, button[aria-pressed="true"]) {
+	background: color-mix(in srgb, var(--blue) 15%, var(--paper));
+	border-color: var(--blue);
+}
+.ro-overview :focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 2px;
+}
+.ro-overview .ro-primary {
+	background: var(--fill);
+	color: var(--semantic-color-text-on-primary-fill);
+	border-color: transparent;
+	font-weight: 550;
+}
+.ro-overview .ro-primary:enabled:hover {
+	background: var(--semantic-color-background-fill-primary-hover);
+	border-color: transparent;
+}
+.ro-overview a,
+.ro-overview .ro-link {
+	color: var(--link);
+	text-decoration: none;
+	font-size: 0.94rem;
+}
+.ro-overview .ro-link,
+.ro-overview .ro-link:enabled:hover {
+	padding: 0;
+	border: none;
+	background: none;
+}
+.ro-overview :is(a, .ro-link):hover {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.ro-end {
+	margin-inline-start: auto;
+}
+.ro-overview .ro-text {
+	white-space: pre-wrap;
+}
+.ro-pin,
+.ro-brief,
+.ro-empty,
+.ro-saved {
+	--tone: var(--gold);
+	border-inline-start: 3px solid var(--tone);
+	background: color-mix(in srgb, var(--tone) 11%, var(--paper));
+	padding: 0.85rem 1.15rem;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.5rem;
+	margin-bottom: 0.65rem;
+}
+.ro-pin .ro-text {
+	font-weight: 550;
+	font-size: 1.12rem;
+}
+.ro-brief {
+	--tone: var(--lilac);
+}
+.ro-brief[data-state="question"] {
+	--tone: var(--coral);
+}
+.ro-empty {
+	--tone: var(--blue);
+	justify-items: start;
+}
+.ro-saved {
+	--tone: var(--green);
+}
+.ro-split {
+	display: grid;
+	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+	margin: 1.6rem 0;
+	gap: 1.5rem;
+}
+.ro-split > section:last-child:not(.ro-empty) {
+	padding-inline-start: 1.5rem;
+	border-inline-start: 1px solid var(--line);
+	display: flex;
+	align-items: start;
+	flex-direction: column;
+	gap: 0.55rem;
+}
+.ro-sessions h3 {
+	margin-bottom: 0.55rem;
+}
+.ro-sessions a {
+	padding-block: 0.65rem;
+	border-bottom: 1px solid var(--line);
+	color: inherit;
+}
+.ro-sessions small {
+	margin-inline-start: auto;
+}
+.ro-sessions a[data-status="unread"] {
+	font-weight: 640;
+	color: var(--link);
+}
+.ro-work,
+.ro-log,
+.ro-detail details {
+	border-top: 1px solid var(--line);
+	padding-block: 1.15rem;
+}
+.ro-tabs {
+	gap: 0;
+}
+.ro-tabs button {
+	border-radius: 0;
+}
+.ro-board {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+}
+.ro-overview [data-stage] {
+	margin-block: 1.15rem 0.6rem;
+	min-height: 5rem;
+}
+.ro-overview [data-stage] h4 {
+	margin-bottom: 0.75rem;
+}
+.ro-overview [data-stage] h4::before {
+	content: "";
+	display: inline-block;
+	width: 0.65rem;
+	height: 0.65rem;
+	margin-right: 0.5rem;
+	background: var(--sub);
+}
+.ro-overview [data-stage="In progress"] h4::before {
+	background: var(--gold);
+}
+.ro-overview [data-stage="Done"] h4::before {
+	background: var(--green);
+}
+.ro-task button {
+	width: 100%;
+	text-align: start;
+	display: grid;
+	gap: 0.5rem;
+	padding: 0.85rem;
+	border-color: var(--line);
+}
+.ro-task button[draggable="true"] {
+	cursor: grab;
+}
+.ro-task button strong {
+	font-size: 1rem;
+	font-weight: 550;
+}
+.ro-overview [data-stage="Done"] .ro-task strong {
+	text-decoration: line-through;
+	color: var(--sub);
+}
+.ro-task span {
+	color: var(--link);
+	font-size: 0.9rem;
+}
+.ro-task span[data-state="question"] {
+	color: var(--semantic-color-text-negative);
+}
+.ro-board .ro-task + .ro-task {
+	margin-top: 0.6rem;
+}
+.ro-list .ro-task {
+	border-bottom: 1px solid var(--line);
+}
+.ro-list .ro-task button {
+	border: 0;
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.ro-list .ro-task small {
+	margin-inline-start: auto;
+}
+.ro-task input {
+	flex: none;
+	width: 1.2rem;
+	height: 1.2rem;
+	accent-color: var(--fill);
+}
+.ro-detail {
+	max-width: 46rem;
+}
+.ro-detail :is(form, fieldset, .ro-dispatch),
+.ro-log > .ro-entry {
+	display: grid;
+	gap: 0.85rem;
+	grid-template-columns: minmax(0, 1fr);
+	padding-block: 0.75rem;
+}
+.ro-detail label {
+	display: grid;
+	gap: 0.4rem;
+	font-weight: 550;
+}
+.ro-detail :is(textarea, input, select) {
+	width: 100%;
+	font-weight: 400;
+}
+.ro-detail textarea {
+	resize: vertical;
+	min-height: 6rem;
+}
+.ro-detail button {
+	justify-self: start;
+}
+.ro-detail blockquote {
+	border-left: 2px solid var(--tone);
+	padding: 0.5rem 1rem;
+	background: var(--paper);
+}
+.ro-overview summary {
+	cursor: pointer;
+	font-weight: 550;
+}
+.ro-overview details[open] summary {
+	margin-bottom: 0.75rem;
+}
+.ro-log > .ro-entry {
+	gap: 0.2rem;
+	border-top: 1px solid var(--line);
+}
+@container (max-width: 42rem) {
+	.ro-board,
+	.ro-split {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.65rem;
+	}
+	.ro-split > section:last-child:not(.ro-empty) {
+		grid-row: 1;
+		border: 0;
+		padding: 0 0 1rem;
+	}
+	.ro-overview button {
+		min-height: 2.55rem;
+	}
+	.ro-work > .ro-row h3 {
+		width: 100%;
+	}
+	.ro-work > .ro-row {
+		gap: 0.4rem;
+	}
+	.ro-work > .ro-row button {
+		padding-inline: 0.5rem;
+	}
+	.ro-work > .ro-row .ro-primary {
+		margin-left: auto;
+	}
+}
+
+.ro-log {
+	padding-block: 0.25rem;
+	border-bottom: 1px solid var(--line);
+	border-top: 0;
+}
+.ro-log > .ro-entry {
+	display: flex;
+	justify-content: space-between;
+	flex-wrap: wrap;
+}
+.ro-window {
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+}
+/* Coding reserves a title-row spacer, inset and scrolling gutters for ordinary
+ * hosted pages. Only this top-level layout owns the whole area like Chat:
+ * PaneLayout handles the native title row and the pane body handles scrolling. */
+[data-coding-title-row]:has(+ div > [data-coding-hosted] > [data-coding-hosted-view] .ro-window) {
+	display: none;
+}
+[data-coding-title-row] + div:has(> [data-coding-hosted] > [data-coding-hosted-view] .ro-window) {
+	padding: 0;
+}
+[data-coding-hosted]:has(> [data-coding-hosted-view] .ro-window),
+[data-coding-hosted-view]:has(.ro-window) {
+	--hosted-gutter: 0px;
+	overflow: hidden;
+}
+.ro-nav {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-inline-start: calc(var(--rail-row-start) + var(--rail-depth, 0) * var(--rail-step, 0px));
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-secondary);
+	text-decoration: none;
+	font: var(--semantic-typography-ui-secondary);
+}
+.ro-nav svg {
+	color: var(--semantic-color-icon-secondary);
+	width: var(--semantic-dimension-size-icon);
+	height: var(--semantic-dimension-size-icon);
+}
+.ro-nav:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+@media (width < 48rem) {
+	.ro-nav {
+		min-block-size: var(--semantic-dimension-size-large);
+	}
+}
+/* A default board is already available in Overview. Keep every other named thing and non-project listing intact. */
+[data-ro-slot]:has(.ro-nav) ~ [data-coding-item]:has(> div > * > [data-ro-board]) {
+	display: none;
+}
+[data-coding-level]:has(> ul > [data-ro-slot]) > [data-coding-empty-note] {
+	display: none;
+}
+.ro-nav[aria-current] {
+	font-weight: var(--semantic-font-weight-ui-selected);
+	color: var(--semantic-color-text-primary);
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+/* The parent is also a link to this page. Highlight only the more specific row when expanded. */
+[data-coding-item]:has(> div > [data-coding-level] > ul > [data-ro-slot] > .ro-nav[aria-current])
+	> div:has(> [data-coding-row]):not(:hover) {
+	background: transparent;
+}

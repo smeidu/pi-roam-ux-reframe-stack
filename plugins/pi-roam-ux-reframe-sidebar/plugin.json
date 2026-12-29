@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "smeidu.reframe.sidebar",
+	"version": "0.1.9",
+	"title": "UX-reframe · IA + Sidebar Usability",
+	"description": "A compact action bar and collapsible Pinned, Projects and More sections for Pi Roam’s Coding sidebar.",
+	"requires": ["pi.coding", "pi.chrome"]
+}

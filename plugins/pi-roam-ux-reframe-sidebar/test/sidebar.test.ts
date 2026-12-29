@@ -1,0 +1,364 @@
+import assert from "node:assert/strict";
+import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { it, type TestContext } from "node:test";
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { DESKTOP, ids, openPage, owner, PHONE, thingsStore } from "@earendil-works/pi-roam/v1/testing";
+
+async function copyFixture(t: TestContext) {
+	const fixture = await mkdtemp(join(tmpdir(), "ia-test-"));
+	t.after(() => rm(fixture, { recursive: true, force: true }));
+	const source = join(fixture, "sidebar");
+	await cp(new URL("../", import.meta.url), source, {
+		recursive: true,
+		filter: (path) => !["node_modules", ".git"].includes(basename(path)),
+	});
+	return source;
+}
+it("groups native rows, keeps actions available when collapsed and supports the drawer", async (t) => {
+	const source = await copyFixture(t);
+	const page = await openPage(
+		{
+			plugins: process.env.IA_THEMES ? [source, process.env.IA_THEMES] : [source],
+			viewport: DESKTOP,
+			as: owner,
+			colorScheme: "light",
+		},
+		context,
+	);
+	const { server, browser } = page;
+	try {
+		const store = await thingsStore(server.host, context);
+		let session: string | undefined;
+		for (const name of ["Research notes", "Website refresh", "Design review"]) {
+			session = await store.makeWorkspace(
+				{
+					workspace: store.pi,
+					kind: SessionWorkspace.name,
+					name,
+					input: {},
+					by: { kind: "plugin", plugin: ids.plugin("test.maker") },
+				},
+				context,
+			);
+		}
+		await page.open(`/w/${store.pi}/${session}?app=pi.coding.app`);
+		await browser.settled("[data-coding-places]");
+		await browser.click("[data-coding-places] [data-coding-more]");
+		await browser.click('[data-coding-action="pi.coding.pin"]');
+		await browser.settled("[data-coding-pinned-item]");
+		const shot = async (name: string) => {
+			if (process.env.IA_SHOTS) await browser.screenshot(join(process.env.IA_SHOTS, `ia-${name}.png`));
+		};
+		await browser.settled("[data-ia-plugins]");
+		await shot("expanded");
+		const gaps = await browser.evaluate(`Array.from(document.querySelectorAll('[data-ia-group]'), button => {
+ const label=document.createRange(); label.selectNodeContents(button.firstChild);
+ return Math.round(button.querySelector('svg').getBoundingClientRect().left-label.getBoundingClientRect().right);
+ })`);
+		assert.deepEqual(gaps, [4, 4, 4]);
+		const layers = ".ia-heading [data-coding-things-switch]";
+		await browser.settled("[data-coding-rail-actions] .ia-start a");
+		for (const state of ["all", "none", "content"]) {
+			await browser.click(layers);
+			await browser.wait(`document.querySelector('${layers}')?.dataset.codingThingsSwitch==='${state}'`);
+			assert.equal(
+				await browser.evaluate(`document.querySelector('[data-ia-group=projects]').getAttribute('aria-expanded')`),
+				"true",
+			);
+		}
+
+		const shown = (selector: string) =>
+			browser.evaluate<boolean>(`document.querySelector('${selector}').getClientRects().length>0`);
+		for (const [group, content] of [
+			["pinned", "[data-coding-pinned]"],
+			["more", "[data-coding-archive]"],
+		] as const) {
+			const button = `[data-ia-group=${group}]`;
+			assert.equal(await shown(content), true);
+			await browser.click(button);
+			assert.equal(await shown(content), false);
+			await browser.click(button);
+		}
+
+		const heading = "[data-ia-group=projects]";
+		await browser.click(heading);
+		assert.equal(await browser.evaluate('document.querySelector("[data-coding-places]").getClientRects().length'), 0);
+		await browser.click(heading);
+		await browser.click("[data-coding-rail-collapse]");
+		await browser.settled("[data-coding-compact-top] [data-coding-inbox-entry]");
+		await shot("compact");
+		const inbox = "[data-coding-compact-top] [data-coding-inbox-entry]";
+		await browser.click(inbox);
+		await browser.wait(`document.querySelector('${inbox}')?.getAttribute('aria-pressed')==='true'`);
+		await browser.click(inbox);
+		await browser.wait(`document.querySelector('${inbox}')?.getAttribute('aria-pressed')==='false'`);
+
+		await browser.click("[data-coding-rail-collapse]");
+		await browser.settled("[data-coding-rail-actions] [data-coding-inbox-entry]");
+		await browser.click("[data-coding-pi-settings]");
+		await browser.settled("[data-coding-pi-settings=on]");
+		await browser.click("[data-coding-pi-settings=on]");
+		await browser.settled("[data-coding-pi-settings=off]");
+		await browser.click("[data-coding-new-more]");
+		await browser.settled("[data-coding-new-menu]");
+		await page.open(`/w/${store.pi}/${session}?app=pi.coding.app`);
+		await browser.settled("[data-coding-places]");
+		if (process.env.IA_THEMES) {
+			await page.open("/?modal=pi.chrome.me/preferences");
+			await browser.settled("[data-reframe-switch]");
+			await browser.click("[data-reframe-switch]");
+			await browser.click("[data-rf-option=smeidu]");
+			await browser.wait('document.documentElement.dataset.rfTheme==="smeidu"');
+			await page.open(`/w/${store.pi}/${session}?app=pi.coding.app`);
+			await browser.settled("[data-coding-pinned-item]");
+			await browser.wait('document.documentElement.dataset.rfTheme==="smeidu"');
+			assert.equal(
+				await browser.evaluate('getComputedStyle(document.querySelector("[data-coding-sidebar]")).backgroundColor'),
+				"rgb(251, 243, 233)",
+			);
+			await shot("ember");
+		}
+		await browser.size(PHONE);
+		await browser.click("[data-coding-rail-open]");
+		await browser.settled("[data-coding-drawer] .ia-tools a");
+		await browser.settled("[data-coding-drawer]");
+		if (process.env.IA_THEMES) {
+			assert.equal(
+				await browser.evaluate(
+					'getComputedStyle(document.querySelector("[data-coding-drawer-kept]")).backgroundColor',
+				),
+				"rgb(251, 243, 233)",
+			);
+		}
+		await shot("phone");
+		assert.equal(
+			await browser.evaluate(`(()=>{
+ const drawer=document.querySelector('[data-coding-drawer]');
+ const actions=drawer.querySelector('[data-coding-rail-actions]');
+ const bounds=actions.getBoundingClientRect();
+ return Math.abs(bounds.bottom-drawer.getBoundingClientRect().bottom)<=1 && drawer.querySelector('[data-coding-rail-scroll]').getBoundingClientRect().bottom<=bounds.top;
+ })()`),
+			true,
+		);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("positions desktop and mobile host controls, keeps the phone footer clear of the list", async (t) => {
+	const source = await copyFixture(t);
+	// Simulate the bridge's registry contribution only in this isolated test copy.
+	const policy = await mkdtemp(join(tmpdir(), "ia-policy-"));
+	t.after(() => rm(policy, { recursive: true, force: true }));
+	await writeFile(
+		join(policy, "plugin.json"),
+		JSON.stringify({
+			name: "fixture.host",
+			version: "0.1.0",
+			title: "Host policy",
+			description: "Simulate a desktop host.",
+			requires: ["pi.chrome"],
+		}),
+	);
+	await writeFile(
+		join(policy, "plugin.ts"),
+		`import {plugin} from '@earendil-works/pi-roam/v1'; export const host=plugin('fixture.host');`,
+	);
+	await writeFile(
+		join(policy, "web.ts"),
+		`import {defineFacet} from '@earendil-works/pi-roam/v1';
+ import {HostKeepsSignIn,HostPhoneRail} from '@earendil-works/pi-roam/v1/web/chrome';
+ export default defineFacet((_host,self)=>{self.contribute(HostKeepsSignIn,true);self.contribute(HostPhoneRail,8)});`,
+	);
+
+	const page = await openPage(
+		{
+			plugins: process.env.IA_THEMES ? [source, policy, process.env.IA_THEMES] : [source, policy],
+			viewport: DESKTOP,
+			as: owner,
+		},
+		context,
+	);
+	try {
+		const { browser } = page;
+		const store = await thingsStore(page.server.host, context);
+		for (let index = 0; index < 35; index++) {
+			await store.makeWorkspace(
+				{
+					workspace: store.pi,
+					kind: SessionWorkspace.name,
+					name: `Research ${index}`,
+					input: {},
+					by: { kind: "plugin", plugin: ids.plugin("test.maker") },
+				},
+				context,
+			);
+		}
+		const session = await store.makeWorkspace(
+			{
+				workspace: store.pi,
+				kind: SessionWorkspace.name,
+				name: "Hosted desktop",
+				input: {},
+				by: { kind: "plugin", plugin: ids.plugin("test.maker") },
+			},
+			context,
+		);
+		await page.open(`/w/${store.pi}/${session}?app=pi.coding.app`);
+		await browser.settled("[data-coding-places]");
+		await browser.click("[data-coding-places] [data-coding-more]");
+		await browser.click('[data-coding-action="pi.coding.pin"]');
+		await browser.settled("[data-coding-pinned-item]");
+		// Model the 44px Radius bar: its controls occupy the first 236 CSS pixels.
+		await browser.settled("[data-coding-rail-actions] [data-coding-pi-mark]");
+		await browser.evaluate(`(()=>{const root=document.documentElement.style;
+ root.setProperty('--titlebar-area-x','236px');root.setProperty('--titlebar-area-y','0px');
+ root.setProperty('--titlebar-area-height','44px');root.setProperty('--titlebar-area-width','calc(100vw - 236px)');})()`);
+		for (const row of ["[data-coding-rail-actions]", "[data-coding-compact-top]"]) {
+			await browser.settled(`${row} [data-coding-pi-mark]`);
+			assert.equal(await browser.evaluate(`document.querySelector('${row} .ia-start a')===null`), true);
+			await browser.settled("[data-ia-docked]");
+			const actions = await browser.evaluate(`(()=>{
+ const bar=document.querySelector('${row}');
+ const icons=[...bar.querySelectorAll('button svg, a svg')];
+ const colors=new Set(icons.map(icon=>getComputedStyle(icon).color));
+ const dock=document.querySelector('[data-ia-docked]');
+ return [bar.querySelector('[data-ia-plugins]')?.getAttribute('aria-label'),colors.size,getComputedStyle(dock,'::before').pointerEvents];
+ })()`);
+			assert.deepEqual(actions, ["Plugins", 1, "none"]);
+			const metrics = await browser.evaluate(`(()=>{
+ const group=document.querySelector('[data-ia-docked]');const box=group.getBoundingClientRect();
+ const bar=document.querySelector('${row}');
+ const mark=bar.querySelector('[data-coding-pi-mark] svg').getBoundingClientRect();
+ const alignment=bar.matches('[data-coding-compact-top]')
+   ? [...bar.querySelectorAll('button,a')].every(button=>{
+     const r=button.getBoundingClientRect();
+     return !r.width || Math.abs(mark.left+mark.width/2-r.left-r.width/2)<0.5;
+   }) : mark.left===8;
+ const reachable=[...group.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});
+ return [box.left,box.width,box.top+box.height/2,alignment,reachable]})()`);
+			if (process.env.IA_SHOTS)
+				await browser.screenshot(
+					join(process.env.IA_SHOTS, row.includes("compact") ? "host-compact.png" : "host-wide.png"),
+				);
+			assert.deepEqual(metrics, [236, 58, 22, true, true]);
+			if (row === "[data-coding-rail-actions]") {
+				await browser.wait(`document.querySelector('[data-coding-rail-scroll]').scrollHeight>innerHeight`);
+				const result = await browser.evaluate(`(()=>{
+ const scroll=document.querySelector('[data-coding-rail-scroll]');
+ const actions=document.querySelector('[data-coding-rail-actions]');
+ const before=actions.getBoundingClientRect();
+ scroll.scrollTop=scroll.scrollHeight;
+ const after=actions.getBoundingClientRect();
+ const last=document.querySelector('[data-coding-archive]').getBoundingClientRect();
+ const clickable=[...actions.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});
+ return [scroll.scrollTop>0,before.top===after.top,after.bottom>innerHeight-30,last.bottom<=after.top,clickable];
+ })()`);
+				assert.deepEqual(result, [true, true, true, true, true]);
+			}
+			await browser.click("[data-coding-rail-collapse]");
+		}
+		await browser.click("[data-ia-docked] [data-coding-pi-settings]");
+		await browser.settled("[data-coding-pi-settings=on]");
+		await browser.evaluate(`document.documentElement.style.setProperty('--titlebar-area-width','52px')`);
+		await browser.wait('!document.querySelector("[data-ia-docked]")');
+		await browser.settled(".ia-footer [data-coding-rail-collapse]");
+		await browser.click("[data-ia-plugins]");
+		await browser.wait(`new URL(location.href).searchParams.get('app')==='pi.chrome.plugins'`);
+		await browser.size(PHONE);
+		await page.open(`/w/${store.pi}/${session}?app=pi.coding.app`);
+		await browser.evaluate(`(()=>{const root=document.documentElement.style;
+ for(const [key,value] of Object.entries({'titlebar-area-x':'114px','titlebar-area-y':'38px','titlebar-area-height':'48px','titlebar-area-width':'calc(100vw - 164px)','safe-area-inset-top':'86px','safe-area-inset-bottom':'24px','safe-area-inset-left':'0px','safe-area-inset-right':'0px'}))root.setProperty('--'+key,value);})()`);
+		await browser.settled("[data-shared-phone-bar] [data-coding-rail-open]");
+		await browser.settled("[data-shared-phone-bar] .ia-phone-title [data-coding-pi-settings]");
+		await browser.evaluate(`(()=>{
+ const controls=document.querySelector('[data-shared-phone-bar] .ia-phone-title');
+ const buttons=[...controls.querySelectorAll('a,button')];
+ if(buttons.length!==2)throw new Error('Expected Home and Settings');
+ const rects=buttons.map(b=>b.getBoundingClientRect());
+ window.iaMoved=false;
+ const check=()=>{
+ const copy=document.querySelector('[data-coding-drawer-kept] [data-ia-shared]');
+ if(copy?.checkVisibility({opacityProperty:true,visibilityProperty:true}))window.iaMoved=true;
+ buttons.forEach((b,i)=>{
+ const box=b.getBoundingClientRect();
+ if(!b.isConnected||box.x!==rects[i].x||box.y!==rects[i].y||!box.width||!b.checkVisibility({opacityProperty:true,visibilityProperty:true}))window.iaMoved=true;
+ });if(!window.iaStopped)requestAnimationFrame(check)};check();
+ })()`);
+		await browser.click("[data-coding-rail-open]");
+		await browser.settled("[data-coding-drawer]");
+		if (process.env.IA_SHOTS) await browser.screenshot(join(process.env.IA_SHOTS, "ia-shared.png"));
+		await browser.wait(
+			`document.querySelector('[data-coding-drawer] [data-coding-rail-scroll]').scrollHeight>innerHeight`,
+		);
+		const mobile = await browser.evaluate(`(()=>{
+ const drawer=document.querySelector('[data-coding-drawer]');
+ const tools=drawer.querySelector('.ia-tools');
+ const rect=tools.getBoundingClientRect();
+ const list=drawer.querySelector('[data-coding-rail-scroll]');
+ const footer=drawer.querySelector('[data-coding-rail-actions]');
+ const start=footer.getBoundingClientRect();
+ list.scrollTop=list.scrollHeight;
+ const end=footer.getBoundingClientRect();
+ const last=drawer.querySelector('[data-coding-archive]').getBoundingClientRect();
+ const reachable=[...drawer.querySelectorAll('.ia-tools a,.ia-tools button,[data-coding-rail-actions] button,[data-coding-rail-actions] a')].every(control=>{
+ const r=control.getBoundingClientRect();return control.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ });
+ return [rect.left,rect.top+rect.height/2,reachable,list.scrollTop>0,start.top===end.top,
+ list.getBoundingClientRect().bottom<=end.top,last.bottom<=end.top,Math.round(innerHeight-end.bottom),
+ end.bottom-footer.querySelector('[data-coding-new]').getBoundingClientRect().bottom>=24];
+ })()`);
+		assert.deepEqual(mobile, [114, 62, true, true, true, true, true, 1, true]);
+		for (const name of ["more", "projects", "pinned"]) {
+			const button = `[data-coding-drawer] [data-ia-group="${name}"]`;
+			await browser.click(button);
+			await browser.wait(`document.querySelector('${button}').getAttribute('aria-expanded')==='false'`);
+			await browser.click(button);
+			await browser.wait(`document.querySelector('${button}').getAttribute('aria-expanded')==='true'`);
+		}
+		const plugins = async () => {
+			await browser.click("[data-coding-drawer] [data-ia-plugins]");
+			await browser.wait(`new URL(location.href).searchParams.get('app')==='pi.chrome.plugins'`);
+			await browser.settled("[data-ia-return-rail]");
+			await browser.settled("[data-shared-phone-bar] .ia-phone-title [data-coding-pi-settings]");
+		};
+		const openRailFromCodingSettings = async () => {
+			await browser.wait(
+				`!document.querySelector('[data-coding-drawer-kept]:not([hidden])') && !!document.querySelector('[data-shared-phone-bar] [data-coding-pi-settings=on]')`,
+			);
+			await browser.settled("[data-coding-rail-open]");
+			await browser.click("[data-coding-rail-open]");
+			await browser.settled("[data-coding-drawer]");
+		};
+		await plugins();
+		if (process.env.IA_SHOTS) await browser.screenshot(join(process.env.IA_SHOTS, "ia-plugins.png"));
+		await browser.click("[data-ia-return-rail]");
+		await browser.settled("[data-coding-drawer]");
+		await browser.click("[data-coding-drawer] [data-coding-pi-settings]");
+		await openRailFromCodingSettings();
+		await plugins();
+		await browser.click("[data-shared-phone-bar] [data-coding-pi-settings]");
+		await browser.settled("[data-shared-phone-bar] [data-coding-pi-settings=on]");
+		await browser.settled("[data-ia-return-rail]");
+		await browser.click("[data-shared-phone-bar] [data-coding-pi-settings=on]");
+		await browser.wait(`new URL(location.href).searchParams.get('app')==='pi.chrome.plugins'`);
+		await browser.click("[data-ia-return-rail]");
+		await browser.settled("[data-coding-drawer]");
+		assert.equal(await browser.evaluate("(()=>{window.iaStopped=true;return window.iaMoved})()"), false);
+		await browser.click("[data-coding-drawer] .ia-tools a");
+		await browser.wait(`location.pathname==="/"&&!document.querySelector('[data-coding-drawer-kept]:not([hidden])')`);
+		await browser.settled("[data-shared-phone-bar] [data-ia-return-rail]");
+		await browser.click("[data-ia-return-rail]");
+		await browser.settled("[data-coding-drawer]");
+		await plugins();
+		await browser.click("[data-shared-phone-bar] .ia-phone-title a");
+		await browser.wait(
+			`location.pathname==="/" && new URL(location.href).searchParams.get('app')!=='pi.chrome.plugins'`,
+		);
+	} finally {
+		await page.close(context);
+	}
+});
