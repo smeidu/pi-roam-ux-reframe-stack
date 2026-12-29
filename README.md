@@ -37,7 +37,7 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 **Desktop · Radius** — Keep **East coast walks** pinned while you fold the project tree, or collapse the sidebar to an icon strip. Home, Settings and the sidebar toggle stay beside the machine switcher.
 
-[![Expanded, folded and compact sidebars under the Radius header. The compact strip keeps New, Search, Inbox and Plugins visible.](docs/screenshots/sidebar.webp)](docs/screenshots/sidebar.webp?raw=true)
+[![Expanded, folded and compact sidebars under the Radius header. The compact strip keeps New, Search, Inbox and Plugins visible.](docs/screenshots/sidebar-desktop.webp)](docs/screenshots/sidebar-desktop.webp?raw=true)
 
 **Mobile · Radius** — Tap the sidebar button at the top left to open the drawer. Home and Settings stay in place above the project list, and the quick actions stay at the bottom.
 
