@@ -51,8 +51,6 @@ Compare the same conversation in **opinionated Elanor**, **E-ink**, **smeidu’s
 
 <a href="docs/screenshots/ui-themes-motion.webp?raw=true"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/main/docs/screenshots/ui-themes-motion.webp"><img src="docs/screenshots/ui-themes.webp" alt="The same coastal walk chat in Elanor, E-ink, smeidu’s choice and Pineapple. A miniature pineapple beside the fourth label previews Pi’s working indicator."></picture></a>
 
-*The pineapple beside the theme name is the actual working indicator, enlarged here. While Pi works, it grows, winks and stacks into rings.*
-
 ### Overview
 
 [0.2.2 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
