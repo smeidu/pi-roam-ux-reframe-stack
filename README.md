@@ -80,3 +80,7 @@ Check the percentage **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radi
 The root [package.json](package.json) declares `chord.plugins: ["plugins/*"]`. Each folder is a complete snapshot of its standalone repository, not a submodule. No separate clone or npm install is needed. The standalone READMEs describe **alternative** installations, not additional steps.
 
 [sources.lock](sources.lock) records the exact public commits. Run `sh tools/verify.sh` from a clean checkout with Git and Pi Roam on your PATH to compare each tree to its published commit and check the plugin package. The original licenses and notices, including the bundled font licenses, remain with each plugin.
+
+## License
+
+The stack and all four plugins: [MIT](LICENSE). The bundled Roboto and Roboto Mono fonts stay under the SIL Open Font License 1.1; see [Roboto](plugins/pi-roam-ux-reframe-themes/fonts/Roboto-OFL.txt) and [Roboto Mono](plugins/pi-roam-ux-reframe-themes/fonts/RobotoMono-OFL.txt).

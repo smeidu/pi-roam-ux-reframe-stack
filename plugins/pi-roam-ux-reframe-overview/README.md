@@ -58,3 +58,7 @@ npm test
 The tests use disposable Pi Roam instances, an isolated browser and a simulated model. They exercise project navigation, the phone drawer, session and document creation, board storage, access checks, handovers, agent tool and review flow. Set `OVERVIEW_SHOTS` to a directory to save test screenshots. `REFRAME_COMPANION` optionally names a trusted local UX-reframe plugin folder for a compatibility run.
 
 Independent community plugin by [smeidu](https://github.com/smeidu).
+
+## License
+
+Code and artwork: [MIT](LICENSE).
