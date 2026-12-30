@@ -359,6 +359,93 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 	inline-size: 19px;
 	block-size: 19px;
 }
+/* Use the full 8px host gap. The visual button stays in its 32px slot;
+ * transparent edges retain the original 38px touch target. */
+[data-shared-phone-bar][data-top-bar="phone"]:has(.ia-phone-title) :is([data-coding-rail-open], [data-ia-return-rail]) {
+	box-sizing: border-box;
+	position: relative;
+	inline-size: 32px;
+	block-size: 38px;
+	padding: 0;
+	margin-inline: 0;
+	border-radius: 10px;
+	background-color: var(--semantic-color-background-surface);
+	border: 1px solid var(--semantic-color-border-secondary);
+	color: var(--semantic-color-text-primary);
+	&::before {
+		content: "";
+		position: absolute;
+		inset: -1px -4px;
+		inline-size: auto;
+		block-size: auto;
+		z-index: 0;
+		background: transparent;
+		pointer-events: auto;
+	}
+	&:is(:hover, :active) {
+		background-image: linear-gradient(
+			var(--semantic-color-background-fill-ghost-neutral-hover),
+			var(--semantic-color-background-fill-ghost-neutral-hover)
+		);
+	}
+	& svg {
+		width: 19px;
+		height: 19px;
+	}
+}
+[data-shared-phone-bar][data-second-row]:has(.ia-phone-title) :is([data-coding-rail-open], [data-ia-return-rail]) {
+	margin-block-start: -3px;
+}
+/* Move the divider toward the chevron without shifting the switcher.
+ * Apply the same offset to the modal drawer's transparent tap targets.
+ * Radius keeps its entire switcher hit area, up to 4px before Home. */
+body:has(
+		[data-shared-phone-bar]:not([data-second-row])
+			[data-title-bar-slot="items"]
+			> :not([hidden])
+			> [data-title-bar-item]:first-child
+			.ia-device-face
+	) {
+	--ia-switcher-trim: 8px;
+	& :is([data-shared-phone-bar] .ia-phone-title, [data-coding-drawer-kept] .ia-footer[data-ia-shared]) .ia-tools {
+		translate: calc(-1 * var(--ia-switcher-trim)) 0;
+		& > a.ia-chip {
+			margin-left: 4px;
+			inline-size: 32px;
+			padding-right: 4px;
+		}
+	}
+}
+/* Radius owns the switcher. Extend only the group's surface behind it,
+ * and only when Home is first in the actual shared row, not in More. */
+.ia-device-face {
+	display: none;
+}
+[data-shared-phone-bar]:not([data-second-row])
+	[data-title-bar-slot="items"]
+	> :not([hidden])
+	> [data-title-bar-item]:first-child
+	.ia-phone-title
+	.ia-tools:has(.ia-device-face) {
+	position: relative;
+	border-radius: 0 10px 10px 0;
+	& > a.ia-chip {
+		border-radius: 0;
+	}
+	& > .ia-device-face {
+		display: block;
+		box-sizing: border-box;
+		position: absolute;
+		right: calc(100% + 1px);
+		top: -1px;
+		bottom: -1px;
+		pointer-events: none;
+		background: var(--ia-face);
+		border: 1px solid var(--ia-line);
+		border-right: none;
+		border-radius: 10px 0 0 10px;
+	}
+}
 /* The built-in New and Search actions use secondary icon ink by default.
  * Match Inbox without overriding the three brand colours of the Pi mark. */
 :is([data-coding-rail-actions], [data-coding-compact-top]):has(.ia-start) :is(button, a.ia-chip) svg {

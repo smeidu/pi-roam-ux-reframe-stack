@@ -11,9 +11,15 @@ import {
 	useLinks,
 	useMessages,
 	usePageView,
+	useRegistry,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
-import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
+import {
+	HostPhoneRail,
+	TitleBarItem,
+	usePhoneNavigation,
+	useSharedPhoneBar,
+} from "@earendil-works/pi-roam/v1/web/chrome";
 import type { RailFootModel } from "@earendil-works/pi-roam/v1/web/coding";
 import { useDrawnPage, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -51,6 +57,8 @@ export function PhoneNavigation() {
 }
 const infoFields = ["info"] as const;
 function SharedHeader() {
+	// Radius reserves 32px for the rail and 8px before its device switcher.
+	const railLeft = useRegistry(HostPhoneRail);
 	const route = useRoute();
 	const face = route.kind === "home" ? route.app : route.kind === "target" ? route.face : undefined;
 	// Wait for the resolved page. During a redirect the outgoing frame may
@@ -115,6 +123,15 @@ function SharedHeader() {
 			<TitleBarItem id={sidebar.id("phone-tools")}>
 				<div className="ia-phone-title">
 					<div className="ia-tools">
+						{railLeft != null && (
+							<span
+								aria-hidden="true"
+								className="ia-device-face"
+								style={{
+									width: `calc(var(--titlebar-area-x) - ${railLeft + 40}px - var(--ia-switcher-trim, 0px))`,
+								}}
+							/>
+						)}
 						<a className="ia-chip" title={t("home")} aria-label={t("home")} href={href(homePath([]))}>
 							<HomeIcon />
 						</a>
