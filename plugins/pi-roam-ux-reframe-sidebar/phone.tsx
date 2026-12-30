@@ -58,8 +58,8 @@ export function PhoneNavigation() {
 const infoFields = ["info"] as const;
 function SharedHeader() {
 	// Radius reserves 32px for the rail and 8px before its device switcher.
-	// Use 2px of that gap as extra padding before the device status dot.
-	const deviceInset = 32 + 8 - 2;
+	// Inset the decorative border only. The native switcher stays put.
+	const deviceInset = 32 + 8 + 2;
 	const railLeft = useRegistry(HostPhoneRail);
 	const route = useRoute();
 	const face = route.kind === "home" ? route.app : route.kind === "target" ? route.face : undefined;

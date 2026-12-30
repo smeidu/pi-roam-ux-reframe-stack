@@ -35,7 +35,7 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 ### Sidebar
 
-[IA + Sidebar Usability 0.1.16 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
+[IA + Sidebar Usability 0.1.17 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
 
 **Desktop · Radius** — Keep **East coast walks** pinned while you fold **Projects** and **More**, or collapse the sidebar to an icon strip. Home, Settings and the sidebar toggle stay beside the machine switcher.
 
@@ -43,7 +43,7 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 **Mobile · Radius** — Tap the sidebar button at the top left to open the drawer. Home and Settings stay in place above the project list, and the quick actions stay at the bottom.
 
-[![The same phone with the sidebar closed and open. The Radius header stays in place above the chat and the drawer with pinned sessions, projects and quick actions.](docs/screenshots/sidebar-mobile.webp?v=6)](docs/screenshots/sidebar-mobile.webp?raw=true&v=6)
+[![The same phone with the sidebar closed and open. The Radius header stays in place above the chat and the drawer with pinned sessions, projects and quick actions.](docs/screenshots/sidebar-mobile.webp?v=7)](docs/screenshots/sidebar-mobile.webp?raw=true&v=7)
 
 ### UI Themes
 
@@ -74,7 +74,7 @@ Check the percentage **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radi
 ## Updates and removal
 
 - Tested with **Pi Roam 1.12.0** and its standard built-in plugins. Other plugins replacing the same UI components can conflict.
-- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.4.4` instead. The stack updates as one source, not automatically with each standalone repository.
+- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.4.5` instead. The stack updates as one source, not automatically with each standalone repository.
 - Turn individual plugins off in **Plugins** and apply. To remove all four, remove the stack source.
 
 ## How the stack is built

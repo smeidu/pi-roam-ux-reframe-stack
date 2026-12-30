@@ -360,7 +360,7 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 	block-size: 19px;
 }
 /* Give the button itself the full tap area up to the native switcher.
- * Paint the smaller face inside it, leaving 7px on each side on iPhone. */
+ * Centre the glyph on the 36px face, not the wider touch target. */
 [data-shared-phone-bar][data-top-bar="phone"]:has(.ia-phone-title) :is([data-coding-rail-open], [data-ia-return-rail]) {
 	box-sizing: border-box;
 	position: relative;
@@ -368,7 +368,7 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 	inline-size: 46px;
 	block-size: min(48px, var(--titlebar-area-height));
 	margin: 0 -8px 0 -6px;
-	padding: 0 2px 0 0;
+	padding: 0 0 0 2px;
 	background: transparent;
 	border: 0;
 	border-radius: 0;
@@ -376,7 +376,7 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 	&::before {
 		content: "";
 		position: absolute;
-		inset: 0 9px 0 7px;
+		inset: 0 4px 0 6px;
 		margin-block: auto;
 		inline-size: auto;
 		block-size: 38px;
