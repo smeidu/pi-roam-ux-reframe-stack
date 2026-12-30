@@ -8,15 +8,15 @@ Part of the [UX-reframe plugin collection](https://github.com/search?q=user%3Asm
 
 **Desktop · Radius** — Keep *East coast walks* pinned while folding Projects and More, or collapse the sidebar to an icon strip.
 
-[![Expanded, folded and compact sidebars under the Radius header. Only Pinned is open in the middle view.](https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/f4f648a63c5c1453fe9d978ece7caf611ef4fbf1/docs/screenshots/sidebar-desktop.webp)][sidebar-desktop]
+[![Expanded, folded and compact sidebars under the Radius header. Only Pinned is open in the middle view.](https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/cdbf0f60fe1d49d7463bb987dfc68a684016bd2c/docs/screenshots/sidebar-desktop.webp)][sidebar-desktop]
 
-[sidebar-desktop]: https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/f4f648a63c5c1453fe9d978ece7caf611ef4fbf1/docs/screenshots/sidebar-desktop.webp
+[sidebar-desktop]: https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/cdbf0f60fe1d49d7463bb987dfc68a684016bd2c/docs/screenshots/sidebar-desktop.webp
 
 **Mobile · Radius** — The header stays in place when you open the drawer. Quick actions stay at the bottom.
 
-[![A sample chat on a phone, then the open sidebar showing a pinned session, projects and quick actions below the same Radius header.](https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/f4f648a63c5c1453fe9d978ece7caf611ef4fbf1/docs/screenshots/sidebar-mobile.webp)][sidebar-mobile]
+[![A sample chat on a phone, then the open sidebar showing a pinned session, projects and quick actions below the same Radius header.](https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/cdbf0f60fe1d49d7463bb987dfc68a684016bd2c/docs/screenshots/sidebar-mobile.webp)][sidebar-mobile]
 
-[sidebar-mobile]: https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/f4f648a63c5c1453fe9d978ece7caf611ef4fbf1/docs/screenshots/sidebar-mobile.webp
+[sidebar-mobile]: https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/cdbf0f60fe1d49d7463bb987dfc68a684016bd2c/docs/screenshots/sidebar-mobile.webp
 
 ## Install
 
@@ -26,7 +26,7 @@ In Pi Roam, open **Plugins → Add plugin** as the Pi owner, paste the Git sourc
 git:github.com/smeidu/pi-roam-ux-reframe-sidebar@main
 ```
 
-To pin this release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-sidebar@v0.1.13`. Install only one source. Open the **Coding** app. To restore the original sidebar, disable this plugin and apply.
+To pin this release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-sidebar@v0.1.14`. Install only one source. Open the **Coding** app. To restore the original sidebar, disable this plugin and apply.
 
 ## Using the sidebar
 
@@ -34,7 +34,7 @@ To pin this release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-sideb
 - **Plugins** (the shapes icon after Inbox) opens Pi’s plugin manager for owners. The native macOS sidebar omits this shortcut so New, Search, Inbox, Settings and the sidebar toggle fit on one line. Owners can still open **Settings → This Pi → Plugins**.
 - **Pinned** appears when you pin a session. **Projects** contains the native workspace tree, including loose sessions. **More** contains Archive and, when the optional Automation plugin contributes a nonempty list, Automations. Fold choices are saved per person and sidebar root on this device.
 - The layers button beside **Projects** cycles through Pi’s Things visibility options. Click the sidebar button beside **Settings** to collapse or expand.
-- On phones, the shared Radius header keeps **Sidebar**, **Home** and **Settings** available on Plugins and other views. Sidebar has a separate rounded button with space on either side and a 38px touch target. The device switcher shares a visual group with Home and Settings, while Radius still handles device selection. Outside Coding, tapping Sidebar switches to Coding and opens its native drawer. Home and Settings stay in place as the drawer slides and sections fold. Without a shared header or enough space, they sit at the top of the open drawer. The footer reserves its own space at the bottom, including the phone’s safe area. Only the list scrolls.
+- On phones, the shared Radius header keeps **Sidebar**, **Home** and **Settings** available on Plugins and other views. Sidebar has a separate rounded button with a 44×44px touch target. The device switcher shares a visual group with Home and Settings, while Radius still handles device selection. Outside Coding, tapping Sidebar switches to Coding and opens its native drawer. Home and Settings stay in place as the drawer slides and sections fold. Without a shared header or enough space, they sit at the top of the open drawer. The footer reserves its own space at the bottom, including the phone’s safe area. Only the list scrolls.
 - In the Radius desktop shell, the expanded footer aligns Pi with Radius at the top. In compact mode, Pi is centered above the action buttons. **Settings** and the sidebar button use the shared title row immediately after Home. The group outline extends behind the host’s Home position without intercepting clicks. Settings and the toggle stay there when the sidebar collapses. If there is not enough room or no shared host row, they use the footer.
 - With [UI Themes](https://github.com/smeidu/pi-roam-ux-reframe-themes) set to **smeidu’s choice**, the sidebar and phone drawer follow the theme’s warm ivory background (UI Themes 0.1.4 or later). Otherwise the sidebar follows Pi’s theme.
 

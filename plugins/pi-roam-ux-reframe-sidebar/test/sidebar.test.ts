@@ -170,7 +170,7 @@ async function hostFixture(t: TestContext, mac = false) {
 		join(policy, "web.ts"),
 		`import {defineFacet} from '@earendil-works/pi-roam/v1';
  import {HostKeepsSignIn,HostPhoneRail,HostNeedsSeparateBar} from '@earendil-works/pi-roam/v1/web/chrome';
- export default defineFacet((_host,self)=>{self.contribute(HostKeepsSignIn,true);${mac ? `Object.defineProperty(navigator,"platform",{value:"MacIntel"});self.contribute(HostNeedsSeparateBar,true)` : `self.contribute(HostPhoneRail,8)`}});`,
+ export default defineFacet((_host,self)=>{self.contribute(HostKeepsSignIn,true);${mac ? `Object.defineProperty(navigator,"platform",{value:"MacIntel"});self.contribute(HostNeedsSeparateBar,true)` : `self.contribute(HostPhoneRail,6)`}});`,
 	);
 
 	return policy;
@@ -407,7 +407,9 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
  const face=header.querySelector('.ia-device-face');
  const tools=header.querySelector('.ia-phone-title .ia-tools');
  const r=rail.getBoundingClientRect(), f=face.getBoundingClientRect(), t=tools.getBoundingClientRect();
- const edges=[r.left-2.5,r.right+2.5].every(x=>rail.contains(document.elementFromPoint(x,r.top+19)));
+ const hit=(x,y)=>rail.contains(document.elementFromPoint(x,y));
+ const cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const edges=[-21.5,21.5].every(d=>hit(cx+d,cy)&&hit(cx,cy+d))&&!hit(f.left+1,cy);
  const matching=[rail,face].every(el=>{
  const style=getComputedStyle(el),group=getComputedStyle(tools);
  return style.backgroundColor===group.backgroundColor&&style.borderTopColor===group.borderTopColor;
@@ -415,7 +417,7 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
  return [r.left,r.width,r.height,f.left-r.right,f.right,t.left,t.height,
  r.top===t.top&&f.top===t.top&&f.bottom===t.bottom,matching,edges,getComputedStyle(face).pointerEvents];
  })()`);
-			assert.deepEqual(result, [8, 32, 38, 8, homeLeft - 8, homeLeft - 8, 38, true, true, true, "none"]);
+			assert.deepEqual(result, [4, 36, 38, 4, homeLeft - 8, homeLeft - 8, 38, true, true, true, "none"]);
 		};
 		await checkPhoneGroup("[data-coding-rail-open]", 114);
 		await browser.evaluate(`document.documentElement.style.setProperty('--titlebar-area-x','118px')`);

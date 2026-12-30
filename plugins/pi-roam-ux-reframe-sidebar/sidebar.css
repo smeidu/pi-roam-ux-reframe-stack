@@ -359,15 +359,15 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 	inline-size: 19px;
 	block-size: 19px;
 }
-/* Use the full 8px host gap. The visual button stays in its 32px slot;
- * transparent edges retain the original 38px touch target. */
+/* Centre a 36px button over the 32px rail slot. The transparent target
+ * reaches 44px square, stopping 2px short of the native switcher. */
 [data-shared-phone-bar][data-top-bar="phone"]:has(.ia-phone-title) :is([data-coding-rail-open], [data-ia-return-rail]) {
 	box-sizing: border-box;
 	position: relative;
-	inline-size: 32px;
+	inline-size: 36px;
 	block-size: 38px;
 	padding: 0;
-	margin-inline: 0;
+	margin-inline: -2px;
 	border-radius: 10px;
 	background-color: var(--semantic-color-background-surface);
 	border: 1px solid var(--semantic-color-border-secondary);
@@ -375,7 +375,7 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 	&::before {
 		content: "";
 		position: absolute;
-		inset: -1px -4px;
+		inset: -4px -5px;
 		inline-size: auto;
 		block-size: auto;
 		z-index: 0;
