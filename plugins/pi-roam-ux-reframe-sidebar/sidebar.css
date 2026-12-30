@@ -54,7 +54,7 @@
 .ia-heading [aria-expanded="false"] svg {
 	transform: rotate(-90deg);
 }
-:where([data-coding-sidebar], [data-coding-drawer-kept]) {
+:where([data-coding-sidebar], [data-coding-drawer-kept], [data-ia-mac-home]) {
 	--ia-line: var(--semantic-color-border-secondary);
 	--ia-face: var(--semantic-color-background-surface);
 	--ia-size: 36px;
@@ -126,7 +126,12 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	height: 1px;
 	overflow: hidden;
 }
-.ia-chip:is(:hover, [aria-pressed="true"]),
+[data-ia-mac-home] {
+	--app-region: no-drag;
+	text-decoration: none;
+}
+.ia-chip:is(:hover, :active, [aria-pressed="true"]),
+:is([data-coding-rail-actions], [data-coding-compact-top]):has(.ia-start) > button:is(:hover, :active),
 .ia-heading button:hover {
 	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
@@ -165,19 +170,29 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	margin: 10px auto;
 }
 [data-coding-drawer-kept] {
-	--ia-size: 40px;
+	--ia-size: 44px;
+	--ia-glyph: 21px;
 }
 [data-coding-drawer-kept] .ia-heading button {
 	min-height: 40px;
 }
-[data-coding-drawer-kept] [data-coding-rail-actions]:has(.ia-start) [data-coding-new-more] {
-	inline-size: 30px;
+[data-coding-drawer-kept] [data-coding-rail-actions]:has(.ia-start) :is([data-coding-new], [data-coding-new-more]) {
+	inline-size: var(--ia-size);
+	block-size: var(--ia-size);
 }
-
-/* Only the expanded footer follows the Radius mark's 8px inset.
- * In compact mode Pi stays centered with the action column. */
-[data-coding-sidebar]:has([data-ia-host-row]) [data-coding-rail-actions] .ia-start [data-coding-pi-mark] {
-	margin-inline-start: -2px;
+/* Keep all five 44px targets together even on a 320px phone. */
+@media (width < 355px) {
+	[data-coding-drawer-kept]:has(.ia-footer) {
+		min-inline-size: min(100vw, 290px);
+	}
+	[data-coding-drawer-kept][data-ia-list-frame] [data-coding-rail-actions]:has(.ia-start) {
+		padding-inline-end: 6px;
+		gap: 4px;
+	}
+}
+/* The drawer already has a 1px edge and 12px toolbar padding. */
+[data-coding-drawer-kept] .ia-start [data-coding-pi-mark] {
+	margin-inline-start: 3px;
 }
 
 /* The native toolbar stays in its React tree. Anchor it to the scroll area's
@@ -216,17 +231,14 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	--ia-size: 32px;
 	gap: 4px;
 }
-@container ia-desktop (width < 286px) {
+@container ia-desktop (width < 298px) {
 	[data-coding-sidebar] [data-ia-list-frame] [data-coding-rail-actions]:has(.ia-start) {
 		--ia-size: 30px;
-		gap: 4px;
-		padding-inline: 6px;
-	}
-	.ia-start [data-coding-pi-mark] {
-		margin-inline-start: 0;
+		padding-inline: 10px 6px;
+		gap: 3px;
 	}
 	[data-coding-sidebar] [data-ia-list-frame] [data-coding-rail-actions]:has(.ia-start a) {
-		--ia-size: 26px;
+		--ia-size: 24px;
 		gap: 2px;
 	}
 	[data-coding-rail-actions]:has(.ia-start) [data-coding-new] {
@@ -235,7 +247,7 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 }
 @container ia-desktop (width < 236px) {
 	[data-coding-sidebar] [data-ia-list-frame] [data-coding-rail-actions]:has(.ia-start) {
-		--ia-size: 26px;
+		--ia-size: 24px;
 		gap: 2px;
 	}
 }
@@ -389,9 +401,11 @@ body:has(
 		border-radius: 10px 0 0 10px;
 	}
 }
-/* The built-in New and Search actions use secondary icon ink by default.
- * Match Inbox without overriding the three brand colours of the Pi mark. */
+/* Shared icon scale for native and contributed buttons. Leave Pi untouched. */
+[data-ia-mac-home] svg,
 :is([data-coding-rail-actions], [data-coding-compact-top]):has(.ia-start) :is(button, a.ia-chip) svg {
+	inline-size: var(--ia-glyph, 19px);
+	block-size: var(--ia-glyph, 19px);
 	color: var(--semantic-color-text-primary);
 }
 

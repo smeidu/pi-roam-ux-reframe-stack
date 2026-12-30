@@ -1,5 +1,5 @@
 import { Sidebar } from "@earendil-works/elanor-react";
-import { bool, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { bool, contribute, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import {
 	Components,
 	componentOf,
@@ -19,7 +19,13 @@ import {
 	usePageSlot,
 	useRegistry,
 } from "@earendil-works/pi-roam/v1/web";
-import { HostKeepsSignIn, useSharedPhoneBar, useTitleRow } from "@earendil-works/pi-roam/v1/web/chrome";
+import {
+	HostKeepsSignIn,
+	HostNeedsSeparateBar,
+	TitleBarItem,
+	useSharedPhoneBar,
+	useTitleRow,
+} from "@earendil-works/pi-roam/v1/web/chrome";
 import {
 	CodingRailSections,
 	type RailFootModel,
@@ -28,11 +34,13 @@ import {
 } from "@earendil-works/pi-roam/v1/web/coding";
 import { useLayoutEffect, useRef, useState } from "react";
 import { messages } from "./messages.ts";
-import { PhoneNavigation } from "./phone.tsx";
+import { PhoneInbox, PhoneNavigation } from "./phone.tsx";
 import { sidebar } from "./plugin.ts";
 import "./sidebar.css";
 
-const openSlot = plugin("smeidu.reframe.sidebar").pageSlot<boolean>("open", {
+const web = plugin("smeidu.reframe.sidebar");
+const nativeHome = web.registry<boolean, boolean>("native-home", { version: 1 });
+const openSlot = web.pageSlot<boolean>("open", {
 	initial: true,
 	stored: { version: 1, schema: bool() },
 });
@@ -41,9 +49,41 @@ const groups = [
 	{ name: "projects", order: 49 },
 	{ name: "more", order: 60 },
 ] as const;
-export default defineFacet((_host, self) => {
+export default defineFacet((host, self) => {
 	self.contribute(Translations, messages.translations);
 	pageHold(self, PhoneNavigation);
+	// The native bridge publishes rectangles, not actions. Observe only its
+	// v1 layout reports so a host that supplies Home never needs a second link.
+	// Start before page mount to catch the initial hello; send nothing to the host.
+	host.serve(nativeHome, { compose: (table) => table[0]?.value ?? false });
+	contribute(host, sidebar.id("window-layout"), (bridge) => {
+		const hasHome = bridge.writable(false);
+		bridge.contribute(nativeHome, hasHome);
+		bridge.open(
+			async () => {
+				let last = 0;
+				function layout(event: Event) {
+					if (!(event instanceof CustomEvent)) return;
+					const msg = event.detail;
+					if (
+						msg?.version !== 1 ||
+						(msg.kind !== "hello" && msg.kind !== "values") ||
+						!Number.isSafeInteger(msg.sequence) ||
+						msg.sequence <= last
+					)
+						return;
+					const regions = msg.values?.regions;
+					if (!Array.isArray(regions) || regions.length > 16) return;
+					last = msg.sequence;
+					hasHome.set(regions.some((r) => r?.id === "home" || r?.id === "pi-home"));
+				}
+				window.addEventListener("pi-host", layout);
+				return layout;
+			},
+			(layout) => window.removeEventListener("pi-host", layout),
+		);
+	});
+	pageHold(self, MacHome);
 	self.contribute(
 		CodingRailSections,
 		groups.map(({ name, order }) => ({
@@ -80,10 +120,28 @@ export default defineFacet((_host, self) => {
 	self.contribute(Components, [componentOf(RailFootView, Footer, { replaces: true })]);
 });
 
+// Let Pi position the link inside the usable title bar, after the window
+// controls. In a narrow window it can fold into the native overflow menu.
+function MacHome() {
+	const supplied = useRegistry(nativeHome);
+	const separate = useRegistry(HostNeedsSeparateBar);
+	const hosted = useRegistry(HostKeepsSignIn);
+	const href = useLinkHref();
+	const { t } = useMessages(messages);
+	if (supplied || !separate || !hosted || !navigator.platform.startsWith("Mac")) return null;
+	return (
+		<TitleBarItem id={sidebar.id("mac-home")}>
+			<a className="ia-chip" data-ia-mac-home="" title={t("home")} aria-label={t("home")} href={href(homePath([]))}>
+				<HomeIcon />
+			</a>
+		</TitleBarItem>
+	);
+}
+
 const next = { none: "content", content: "all", all: "none" } as const;
 function Footer({ model }: { model: RailFootModel }) {
 	const { frame, inbox, settings } = model;
-	// Desktop hosts already supply Home beside their machine switcher.
+	// Hosted desktops keep Home in the title bar, not in the footer.
 	const hostHome = useRegistry(HostKeepsSignIn) === true && frame.kind === "sidebar";
 	const hostRow = useTitleRow() !== null && hostHome;
 	const phone = frame.kind === "drawer";
@@ -185,7 +243,7 @@ function Footer({ model }: { model: RailFootModel }) {
 	);
 	const endActions = (
 		<>
-			{mail}
+			{mail ?? (shared && frame.kind === "drawer" && <PhoneInbox close={frame.close} />)}
 			{gear}
 			{frame.kind === "sidebar" && (
 				<Sidebar.Trigger

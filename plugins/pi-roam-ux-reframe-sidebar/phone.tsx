@@ -4,8 +4,11 @@ import {
 	DockToRightIcon,
 	HomeIcon,
 	homePath,
+	InboxIcon,
 	navigate,
 	useLinkHref,
+	useLinks,
+	useMe,
 	useMessages,
 	usePageView,
 	useRegistry,
@@ -16,13 +19,13 @@ import {
 	usePhoneNavigation,
 	useSharedPhoneBar,
 } from "@earendil-works/pi-roam/v1/web/chrome";
-import { useDrawnPage } from "@earendil-works/pi-roam/v1/web/kit";
+import { useDrawnPage, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { messages } from "./messages.ts";
 import { sidebar } from "./plugin.ts";
 
 // A page hold lives in the chrome across app changes, outside the drawer's
-// animated subtree. Do not mount any additional navigation on desktop.
+// animated subtree. This header is only for the shared phone bar.
 export function PhoneNavigation() {
 	return useSharedPhoneBar() ? <SharedHeader /> : null;
 }
@@ -108,4 +111,34 @@ function ReturnToRail({ open }: { open: () => void }) {
 	);
 	usePhoneNavigation({ rail, row: null, notice: undefined });
 	return null;
+}
+
+// Pi omits the rail model's Inbox when its shared phone menu owns the
+// notification. Link to Coding's existing Inbox, without another data hold
+// or badge. Preserve the current target (and therefore the session context).
+export function PhoneInbox({ close }: { close: () => void }) {
+	const me = useMe();
+	const route = useRoute();
+	const links = useLinks();
+	const { t } = useMessages(coding);
+	if (me?.kind !== "person" || (route.kind !== "target" && route.kind !== "home")) return null;
+	const active = route.piece[0] === "~inbox";
+	const open = () => {
+		if (active) return close();
+		if (route.kind === "home") navigate(homePath(["~inbox"], CodingApp));
+		else links.open(route.target, { kind: "app", app: CodingApp, piece: ["~inbox"] });
+	};
+	return (
+		<button
+			type="button"
+			className="ia-chip"
+			data-coding-inbox-entry=""
+			title={t("inbox")}
+			aria-label={t("inbox")}
+			aria-pressed={active}
+			onClick={open}
+		>
+			<InboxIcon />
+		</button>
+	);
 }

@@ -56,7 +56,7 @@ it("groups native rows, keeps actions available when collapsed and supports the 
 		assert.equal(await browser.evaluate(`!!document.querySelector('[data-ia-plugins]')`), false);
 		await shot("expanded");
 		// The standalone browser also has a Home button in the same row.
-		for (const width of ["0px", ""]) {
+		for (const width of ["0px", "298px", "299px", ""]) {
 			await browser.evaluate(
 				`document.querySelector('[data-coding-sidebar]').style.setProperty('--rail-width','${width}')`,
 			);
@@ -224,7 +224,17 @@ it("keeps the native Mac footer on one line at default and minimum widths", asyn
 		const bar = "[data-coding-rail-actions]";
 		await browser.settled(`${bar} [data-coding-rail-collapse]`);
 		await browser.settled(`${bar} [data-coding-inbox-entry]`);
-		for (const width of ["", "280px", "245px", "0px"]) {
+		await browser.evaluate(`(()=>{const root=document.documentElement.style;
+ for(const [key,value] of Object.entries({'titlebar-area-x':'338px','titlebar-area-y':'0px','titlebar-area-height':'52px','titlebar-area-width':'calc(100vw - 338px)','safe-area-inset-top':'52px'}))root.setProperty('--'+key,value);})()`);
+		await browser.settled("[data-ia-mac-home]");
+		assert.deepEqual(
+			await browser.evaluate(`(()=>{
+ const links=document.querySelectorAll('[data-ia-mac-home]');
+ const a=links[0],r=a.getBoundingClientRect();
+ return [links.length,!!a.closest('[data-title-bar-slot="items"]'),r.left,r.width,r.height,a.contains(document.elementFromPoint(r.left+18,r.top+18))];})()`),
+			[1, true, 338, 36, 36, true],
+		);
+		for (const width of ["", "299px", "298px", "280px", "245px", "0px"]) {
 			await browser.evaluate(
 				`document.querySelector('[data-coding-sidebar]').style.setProperty('--rail-width','${width}')`,
 			);
@@ -237,7 +247,7 @@ it("keeps the native Mac footer on one line at default and minimum widths", asyn
  const controls=[...bar.querySelectorAll('button,[data-coding-pi-mark]')];
  const boxes=controls.map(el=>el.getBoundingClientRect());
  const centers=boxes.map(r=>r.top+r.height/2);
- const fits=boxes.every(r=>r.left>=bounds.left&&r.right<=bounds.right&&r.width>0);
+ const fits=boxes[0].left-bounds.left===16&&boxes.every(r=>r.left>=bounds.left&&r.right<=bounds.right&&r.width>0);
  const clickable=controls.every((el,i)=>{const r=boxes[i];return !el.matches('button')||el.contains(document.elementFromPoint(r.left+r.width/2,centers[i]));});
  const gear=bar.querySelector('[data-coding-pi-settings]');
  const toggle=bar.querySelector('[data-coding-rail-collapse]');
@@ -253,6 +263,19 @@ it("keeps the native Mac footer on one line at default and minimum widths", asyn
 		assert.equal(await browser.evaluate(`!!document.querySelector('[data-ia-plugins]')`), false);
 		await browser.click("[data-coding-compact-top] [data-coding-rail-collapse]");
 		await browser.settled(`${bar} [data-coding-rail-collapse]`);
+		// A native Home region takes priority, including after a layout change.
+		const report = (sequence: number, home: boolean) =>
+			browser.evaluate(
+				`window.dispatchEvent(new CustomEvent("pi-host",{detail:{kind:"values",version:1,sequence:${sequence},values:{regions:${home ? '[{id:"home"}]' : "[]"}}}}))`,
+			);
+		await report(2, true);
+		await browser.wait(`!document.querySelector('[data-ia-mac-home]')`);
+		await report(1, false);
+		assert.equal(await browser.evaluate(`!!document.querySelector('[data-ia-mac-home]')`), false);
+		await report(3, false);
+		await browser.settled("[data-ia-mac-home]");
+		await browser.click("[data-ia-mac-home]");
+		await browser.wait(`location.pathname==="/"&&new URL(location.href).searchParams.get("app")==="pi.home.app"`);
 	} finally {
 		await page.close(context);
 	}
@@ -373,7 +396,7 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
    ? [...bar.querySelectorAll('button,a')].every(button=>{
      const r=button.getBoundingClientRect();
      return !r.width || Math.abs(mark.left+mark.width/2-r.left-r.width/2)<0.5;
-   }) : mark.left===8;
+   }) : mark.left===16;
  const reachable=[...bar.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});
  return [!!document.querySelector('[data-ia-plugins],[data-ia-docked]'),colors.size,separate,toggle.bottom>innerHeight-50,alignment,reachable]})()`);
 			if (process.env.IA_SHOTS)
@@ -525,6 +548,30 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
 		await browser.settled(`${drawerGear}[aria-pressed=false]`);
 		await browser.settled("[data-coding-drawer]");
 		assert.equal(await browser.evaluate("(()=>{window.iaStopped=true;return window.iaMoved})()"), false);
+		const drawerInbox = "[data-coding-drawer] [data-coding-rail-actions] [data-coding-inbox-entry]";
+		await browser.settled(drawerInbox);
+		const checkDrawer = async () => {
+			await browser.settled("[data-coding-drawer]");
+			assert.deepEqual(
+				await browser.evaluate(`(()=>{
+ const bar=document.querySelector('[data-coding-drawer] [data-coding-rail-actions]');
+ const rects=[...bar.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+ const inbox=bar.querySelector('[data-coding-inbox-entry]').getBoundingClientRect();
+ return [bar.querySelector('[data-coding-pi-mark] svg').getBoundingClientRect().left,rects.length,
+ rects.every(r=>r.width>=44&&r.height>=44&&r.top===rects[0].top&&r.right<=bar.getBoundingClientRect().right),
+ rects[3].left===inbox.left,!!bar.querySelector('[data-coding-inbox-badge]'),!!document.querySelector('[data-ia-mac-home]')];})()`),
+				[16, 5, true, true, false, false],
+			);
+		};
+		await checkDrawer();
+		await browser.click(drawerInbox);
+		await browser.settled("[data-coding-inbox]");
+		await browser.wait(
+			`location.pathname.includes('${session}')&&!document.querySelector('[data-coding-drawer-kept]:not([hidden])')`,
+		);
+		await browser.click("[data-coding-rail-open]");
+		await browser.settled(`${drawerInbox}[aria-pressed=true]`);
+		await browser.settled("[data-coding-drawer]");
 		await browser.click("[data-coding-drawer] .ia-tools a");
 		await browser.wait(`location.pathname==="/"&&!document.querySelector('[data-coding-drawer-kept]:not([hidden])')`);
 		await browser.settled("[data-shared-phone-bar] [data-ia-return-rail]");
@@ -540,6 +587,16 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
 		await checkPhoneGroup("[data-ia-return-rail]", 114);
 		await browser.click("[data-ia-return-rail]");
 		await browser.settled(drawerGear);
+		await checkDrawer();
+		await browser.click(drawerInbox);
+		await browser.settled("[data-coding-inbox]");
+		await browser.wait(`!document.querySelector('[data-coding-drawer-kept]:not([hidden])')`);
+		await browser.size({ ...PHONE, width: 320 });
+		await browser.click("[data-coding-rail-open]");
+		await browser.settled(drawerInbox);
+		await checkDrawer();
+		await browser.click(drawerInbox);
+		await browser.wait(`!document.querySelector('[data-coding-drawer-kept]:not([hidden])')`);
 	} finally {
 		await page.close(context);
 	}
