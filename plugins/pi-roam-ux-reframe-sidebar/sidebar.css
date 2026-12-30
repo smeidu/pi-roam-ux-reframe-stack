@@ -79,7 +79,6 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	margin-inline: 6px auto;
 }
 .ia-chip,
-.ia-tools button,
 [data-coding-rail-actions]:has(.ia-start) > [data-command-menu-button],
 [data-coding-compact-top]:has(.ia-start) > button,
 [data-coding-rail-actions]:has(.ia-start) > div:has([data-coding-new]) {
@@ -128,7 +127,6 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	overflow: hidden;
 }
 .ia-chip:is(:hover, [aria-pressed="true"]),
-.ia-tools button:is(:hover, [aria-pressed="true"]),
 .ia-heading button:hover {
 	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
@@ -157,15 +155,7 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	background: var(--ia-face);
 	border-radius: 10px;
 }
-.ia-tools button {
-	border: none;
-	background: none;
-}
-.ia-tools button + button {
-	border-inline-start: 1px solid var(--ia-line);
-	border-radius: 0 9px 9px 0;
-}
-.ia-tools [aria-expanded="true"] svg {
+[data-coding-rail-collapse][aria-expanded="true"] svg {
 	transform: scaleX(-1);
 }
 [data-coding-sidebar][data-collapsed]:has(.ia-footer) {
@@ -173,18 +163,6 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 }
 [data-coding-compact-top] .ia-start [data-coding-pi-mark] {
 	margin: 10px auto;
-}
-[data-collapsed] .ia-footer {
-	justify-content: center;
-	padding-inline: 0;
-}
-[data-collapsed] .ia-tools {
-	flex-direction: column;
-}
-[data-collapsed] .ia-tools button + button {
-	border-inline-start: 0;
-	border-top: 1px solid var(--ia-line);
-	border-radius: 0 0 9px 9px;
 }
 [data-coding-drawer-kept] {
 	--ia-size: 40px;
@@ -199,38 +177,7 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 /* Only the expanded footer follows the Radius mark's 8px inset.
  * In compact mode Pi stays centered with the action column. */
 [data-coding-sidebar]:has([data-ia-host-row]) [data-coding-rail-actions] .ia-start [data-coding-pi-mark] {
-	margin-left: calc(8px - var(--rail-inset) - 3px);
-}
-.ia-footer:has([data-ia-docked]) {
-	padding: 0;
-	border: 0;
-}
-.ia-footer .ia-tools[data-ia-docked] {
-	--app-region: no-drag;
-	position: fixed;
-	z-index: 2;
-	top: calc(var(--titlebar-area-y, 0px) + var(--title-row-block-size) / 2);
-	left: var(--titlebar-area-x);
-	transform: translateY(-50%);
-	flex-direction: row;
-	--ia-size: 28px;
-	border-radius: 0 9px 9px 0;
-}
-.ia-footer .ia-tools[data-ia-docked] button {
-	width: 28px;
-	min-width: 0;
-	height: 28px;
-	padding: 0;
-	margin: 0;
-}
-.ia-tools[data-ia-docked] button + button {
-	border-top: 0;
-	border-inline-start: 1px solid var(--ia-line);
-	border-radius: 0 8px 8px 0;
-}
-.ia-tools[data-ia-docked] svg {
-	width: 18px;
-	height: 18px;
+	margin-inline-start: -2px;
 }
 
 /* The native toolbar stays in its React tree. Anchor it to the scroll area's
@@ -243,34 +190,34 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	position: absolute;
 	inset-inline: 0;
 	bottom: 0;
-	padding: 12px calc(var(--rail-inset) + 3px) 2px;
+	padding: 12px 10px 2px;
 	border-top: 1px solid var(--ia-line);
 }
 [data-ia-list-frame] [data-coding-browse] {
 	padding-block: 8px;
 }
-[data-coding-sidebar]:has([data-ia-list-frame]) .ia-footer:not(:has([data-ia-docked])) {
-	padding-top: 6px;
-	border: 0;
-}
-/* Native macOS has no shared title row. Settings and Collapse join the
- * action bar instead of taking up a second row under it. */
+/* The footer portals its actions into the native toolbar. In compact mode
+ * that toolbar becomes a single column below the flexible list spacer. */
 [data-coding-sidebar] > :has(> .ia-footer[data-ia-inline]) {
 	display: none;
 }
+[data-coding-sidebar][data-collapsed]:has(.ia-start) > [data-coding-compact-top] {
+	order: 1;
+	gap: 6px;
+	flex-shrink: 1;
+	min-block-size: 0;
+	overflow-y: auto;
+}
 [data-coding-sidebar]:has([data-ia-inline]) [data-ia-list-frame] {
-	container: ia-mac / inline-size;
+	container: ia-desktop / inline-size;
 }
-[data-ia-list-frame] [data-coding-rail-actions]:has(.ia-end > .ia-tools) {
-	flex-wrap: nowrap;
-	padding-inline: 10px;
+/* Standalone browser tabs also need a Home button. */
+[data-coding-sidebar] [data-ia-list-frame] [data-coding-rail-actions]:has(.ia-start a) {
+	--ia-size: 32px;
+	gap: 4px;
 }
-.ia-end > .ia-tools button {
-	margin: 0;
-	block-size: calc(var(--ia-size) - 2px);
-}
-@container ia-mac (width < 278px) {
-	[data-ia-list-frame] [data-coding-rail-actions]:has(.ia-end > .ia-tools) {
+@container ia-desktop (width < 286px) {
+	[data-coding-sidebar] [data-ia-list-frame] [data-coding-rail-actions]:has(.ia-start) {
 		--ia-size: 30px;
 		gap: 4px;
 		padding-inline: 6px;
@@ -278,23 +225,19 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	.ia-start [data-coding-pi-mark] {
 		margin-inline-start: 0;
 	}
-}
-@container ia-mac (width < 236px) {
-	[data-ia-list-frame] [data-coding-rail-actions]:has(.ia-end > .ia-tools) {
-		--ia-size: 28px;
+	[data-coding-sidebar] [data-ia-list-frame] [data-coding-rail-actions]:has(.ia-start a) {
+		--ia-size: 26px;
 		gap: 2px;
 	}
 	[data-coding-rail-actions]:has(.ia-start) [data-coding-new] {
 		inline-size: 24px;
 	}
 }
-/* Compact mode already has a separate vertical toolbar. Keep it above any
- * fallback controls and below the flexible space, even with no projects. */
-[data-coding-sidebar][data-collapsed]:has(.ia-start) > [data-coding-compact-top] {
-	order: 1;
-}
-[data-coding-sidebar][data-collapsed]:has(.ia-start) > :has(> .ia-footer) {
-	order: 2;
+@container ia-desktop (width < 236px) {
+	[data-coding-sidebar] [data-ia-list-frame] [data-coding-rail-actions]:has(.ia-start) {
+		--ia-size: 26px;
+		gap: 2px;
+	}
 }
 /* Keep the drawer's native scrolling list between two separate rows. The
  * toolbar uses the popup as its containing block, not the list viewport. */
@@ -313,8 +256,8 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	border-bottom: 1px solid var(--ia-line);
 }
 /* Keep the actual header painted throughout opening, closing and swiping.
- * Pi's modal drawer blocks taps above it. Use its own equivalent buttons
- * as hit targets only when settled, with a visible keyboard focus ring. */
+ * Pi's modal drawer blocks taps above it. Use its Home link
+ * as a hit target only when settled, with a visible keyboard focus ring. */
 body:has([data-shared-phone-bar]:not([data-second-row]) [data-title-bar-slot="items"] > :not([hidden]) .ia-phone-title)
 [data-coding-drawer-kept]:has([data-ia-shared]) {
 	overflow: visible;
@@ -331,8 +274,7 @@ body:has([data-shared-phone-bar]:not([data-second-row]) [data-title-bar-slot="it
 	border: 0;
 }
 /* Reflect keyboard focus on the stationary glyph, never on a sliding copy. */
-body:has([data-coding-drawer] [data-ia-shared] a:focus-visible) [data-shared-phone-bar] .ia-phone-title a,
-body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-shared-phone-bar] .ia-phone-title button {
+body:has([data-coding-drawer] [data-ia-shared] a:focus-visible) [data-shared-phone-bar] .ia-phone-title a {
 	outline: 2px solid currentColor;
 	outline-offset: -2px;
 }
@@ -349,11 +291,7 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 .ia-tools > a.ia-chip {
 	border: 0;
 	background: transparent;
-	border-radius: 9px 0 0 9px;
-}
-.ia-tools > a.ia-chip + button {
-	border-inline-start: 1px solid var(--ia-line);
-	border-radius: 0 9px 9px 0;
+	border-radius: 9px;
 }
 .ia-tools:has(> a) svg {
 	inline-size: 19px;
@@ -435,7 +373,7 @@ body:has(
 	position: relative;
 	border-radius: 0 10px 10px 0;
 	& > a.ia-chip {
-		border-radius: 0;
+		border-radius: 0 9px 9px 0;
 	}
 	& > .ia-device-face {
 		display: block;
@@ -455,23 +393,6 @@ body:has(
  * Match Inbox without overriding the three brand colours of the Pi mark. */
 :is([data-coding-rail-actions], [data-coding-compact-top]):has(.ia-start) :is(button, a.ia-chip) svg {
 	color: var(--semantic-color-text-primary);
-}
-
-/* Radius paints Home above this page in the last slot of the host strip.
- * Extend only the group's background and border under that slot. Neither
- * the row reservation nor the pointer area extends into host controls. */
-.ia-footer .ia-tools[data-ia-docked]::before {
-	content: "";
-	position: absolute;
-	pointer-events: none;
-	right: calc(100% + 1px);
-	top: -1px;
-	bottom: -1px;
-	width: 36px;
-	background: var(--ia-face);
-	border: 1px solid var(--ia-line);
-	border-right: 0;
-	border-radius: 9px 0 0 9px;
 }
 
 /* The hosted New Session screen has no tab strip. Leave the entire shared

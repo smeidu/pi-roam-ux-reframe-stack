@@ -14,22 +14,12 @@ import {
 	pageHold,
 	plugin,
 	SettingsIcon,
-	ShapesIcon,
 	useLinkHref,
-	useMe,
 	useMessages,
 	usePageSlot,
 	useRegistry,
 } from "@earendil-works/pi-roam/v1/web";
-import {
-	messages as chrome,
-	HostKeepsSignIn,
-	HostNeedsSeparateBar,
-	PluginsApp,
-	useSharedPhoneBar,
-	useTitleRow,
-	useTitleRowRegion,
-} from "@earendil-works/pi-roam/v1/web/chrome";
+import { HostKeepsSignIn, useSharedPhoneBar, useTitleRow } from "@earendil-works/pi-roam/v1/web/chrome";
 import {
 	CodingRailSections,
 	type RailFootModel,
@@ -38,7 +28,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web/coding";
 import { useLayoutEffect, useRef, useState } from "react";
 import { messages } from "./messages.ts";
-import { PhoneNavigation, usePhoneSettings } from "./phone.tsx";
+import { PhoneNavigation } from "./phone.tsx";
 import { sidebar } from "./plugin.ts";
 import "./sidebar.css";
 
@@ -91,56 +81,16 @@ export default defineFacet((_host, self) => {
 });
 
 const next = { none: "content", content: "all", all: "none" } as const;
-// The Radius shell reports the usable origin *after* its own Home button.
-// Never reposition host controls. Reserve our box so the tabs start after it.
-function useHostTools(hosted: boolean) {
-	const row = useTitleRow();
-	const [element, setElement] = useState<HTMLDivElement | null>(null);
-	const [dock, setDock] = useState(false);
-	useLayoutEffect(() => {
-		if (!hosted || !row || !element) {
-			setDock(false);
-			return;
-		}
-		const frame = element.closest("[data-frame]");
-		const measure = () => {
-			const bar = frame?.querySelector('[data-top-bar="row"]');
-			if (!bar) {
-				setDock(false);
-				return;
-			}
-			const { left, right, height } = bar.getBoundingClientRect();
-			let edge = right;
-			for (const slot of bar.querySelectorAll("[data-title-bar-slot]")) {
-				const box = slot.getBoundingClientRect();
-				if (box.width > 0) edge = Math.min(edge, box.left);
-			}
-			// Allow for two 28px buttons, their border and some room before the next item.
-			setDock(left > 0 && height >= 32 && edge - left >= 66);
-		};
-		measure();
-		return row.watch(measure);
-	}, [hosted, row, element]);
-	useTitleRowRegion(dock ? element : null);
-	return { setElement, dock, hostRow: hosted && row !== null };
-}
 function Footer({ model }: { model: RailFootModel }) {
 	const { frame, inbox, settings } = model;
 	// Desktop hosts already supply Home beside their machine switcher.
 	const hostHome = useRegistry(HostKeepsSignIn) === true && frame.kind === "sidebar";
-	// Only native apps reserve a separate bar. A Radius or browser tab on
-	// the same Mac keeps its existing Plugins shortcut and title-row layout.
-	const separate = useRegistry(HostNeedsSeparateBar) === true;
-	const macApp = hostHome && separate && navigator.platform.startsWith("Mac");
-	const { setElement, dock, hostRow } = useHostTools(hostHome && !macApp);
+	const hostRow = useTitleRow() !== null && hostHome;
 	const phone = frame.kind === "drawer";
 	const shared = useSharedPhoneBar() && phone;
-	usePhoneSettings(shared ? settings : undefined);
 	const compact = frame.kind === "sidebar" && frame.collapsed;
 	const { t } = useMessages(messages);
 	const href = useLinkHref();
-	const me = useMe();
-	const pluginsLabel = useMessages(chrome).t("plugins");
 	const foot = useRef<HTMLDivElement>(null);
 	const [slots, setSlots] = useState<{ start: HTMLElement; end: HTMLElement }>();
 	const createLabel = t("create");
@@ -219,26 +169,11 @@ function Footer({ model }: { model: RailFootModel }) {
 			{inbox.waiting && <span data-coding-inbox-badge="" />}
 		</button>
 	);
-	const endActions = (
-		<>
-			{mail}
-			{!macApp && me?.kind === "person" && me.owner && (
-				<a
-					className="ia-chip"
-					data-ia-plugins=""
-					title={pluginsLabel}
-					aria-label={pluginsLabel}
-					href={href(homePath([], PluginsApp))}
-				>
-					<ShapesIcon />
-				</a>
-			)}
-		</>
-	);
 	const toggle = t(compact ? "expand" : "collapse");
 	const gear = settings && (
 		<button
 			type="button"
+			className="ia-chip"
 			data-coding-pi-settings={settings.pressed ? "on" : "off"}
 			title={t("settings")}
 			aria-label={t("settings")}
@@ -248,30 +183,35 @@ function Footer({ model }: { model: RailFootModel }) {
 			<SettingsIcon />
 		</button>
 	);
-	const inline = macApp && !compact && slots !== undefined;
-	const tools = (
-		<div ref={setElement} className="ia-tools" data-ia-docked={dock ? "" : undefined}>
-			{phone && homeLink}
+	const endActions = (
+		<>
+			{mail}
 			{gear}
 			{frame.kind === "sidebar" && (
-				<Sidebar.Trigger aria-expanded={!compact} aria-label={toggle} title={toggle} data-coding-rail-collapse="">
+				<Sidebar.Trigger
+					className="ia-chip"
+					aria-expanded={!compact}
+					aria-label={toggle}
+					title={toggle}
+					data-coding-rail-collapse=""
+				>
 					<DockToRightIcon />
 				</Sidebar.Trigger>
 			)}
-		</div>
+		</>
 	);
 	return (
 		<div
 			ref={foot}
 			data-ia-shared={shared ? "" : undefined}
-			data-ia-inline={inline ? "" : undefined}
+			data-ia-inline={!phone && slots ? "" : undefined}
 			className="ia-footer"
 			data-ia-host-row={hostRow ? "" : undefined}
 			data-coding-rail-foot=""
 		>
 			{slots ? createPortal(home, slots.start) : home}
 			{slots ? createPortal(endActions, slots.end) : endActions}
-			{inline ? createPortal(tools, slots.end) : tools}
+			{phone && <div className="ia-tools">{homeLink}</div>}
 		</div>
 	);
 }

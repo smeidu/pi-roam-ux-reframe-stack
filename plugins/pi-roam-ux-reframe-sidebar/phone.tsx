@@ -1,18 +1,14 @@
 import { IconButton } from "@earendil-works/elanor-react";
-import { PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
 import { CodingApp, messages as coding } from "@earendil-works/pi-roam/v1/coding";
 import {
 	DockToRightIcon,
 	HomeIcon,
 	homePath,
 	navigate,
-	SettingsIcon,
 	useLinkHref,
-	useLinks,
 	useMessages,
 	usePageView,
 	useRegistry,
-	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import {
 	HostPhoneRail,
@@ -20,64 +16,27 @@ import {
 	usePhoneNavigation,
 	useSharedPhoneBar,
 } from "@earendil-works/pi-roam/v1/web/chrome";
-import type { RailFootModel } from "@earendil-works/pi-roam/v1/web/coding";
-import { useDrawnPage, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
-import { useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useDrawnPage } from "@earendil-works/pi-roam/v1/web/kit";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { messages } from "./messages.ts";
 import { sidebar } from "./plugin.ts";
-
-// Only the Coding frame knows how to close Settings and return to the exact
-// session/tab. Keep its action, but not the visible header, tied to that frame.
-let active: RailFootModel["settings"];
-const listeners = new Set<() => void>();
-function subscribe(notify: () => void) {
-	listeners.add(notify);
-	return () => {
-		listeners.delete(notify);
-	};
-}
-function setActive(value: RailFootModel["settings"]) {
-	active = value;
-	for (const listener of listeners) listener();
-}
-export function usePhoneSettings(settings: RailFootModel["settings"]) {
-	useLayoutEffect(() => {
-		if (!settings) return;
-		setActive(settings);
-		return () => {
-			if (active === settings) setActive(undefined);
-		};
-	}, [settings]);
-}
 
 // A page hold lives in the chrome across app changes, outside the drawer's
 // animated subtree. Do not mount any additional navigation on desktop.
 export function PhoneNavigation() {
 	return useSharedPhoneBar() ? <SharedHeader /> : null;
 }
-const infoFields = ["info"] as const;
 function SharedHeader() {
 	// Radius reserves 32px for the rail and 8px before its device switcher.
 	// Inset the decorative border only. The native switcher stays put.
 	const deviceInset = 32 + 8 + 2;
 	const railLeft = useRegistry(HostPhoneRail);
-	const route = useRoute();
-	const face = route.kind === "home" ? route.app : route.kind === "target" ? route.face : undefined;
 	// Wait for the resolved page. During a redirect the outgoing frame may
 	// still own the shared rail slot and clear it when it unmounts.
 	const page = useDrawnPage(usePageView());
 	const inCoding = page.kind === "app" && page.app.id === CodingApp;
-	const pi = useWorkspace(PI_WORKSPACE, infoFields);
-	const info = pi.kind === "ready" ? pi.held.data.info : undefined;
-	const globalSettings =
-		route.kind === "target" &&
-		route.target.kind === "workspace" &&
-		route.target.workspace === info?.workspace &&
-		face?.kind === "settings";
-	const links = useLinks();
 	const href = useLinkHref();
 	const { t } = useMessages(messages);
-	const settings = useSyncExternalStore(subscribe, () => active);
 	const [pending, setPending] = useState(false);
 	const open = useCallback(() => {
 		setPending(true);
@@ -113,12 +72,6 @@ function SharedHeader() {
 			cancelAnimationFrame(frame);
 		};
 	}, [pending, inCoding]);
-	const pressed = settings?.pressed ?? globalSettings;
-	const toggle = () => {
-		if (settings) settings.toggle();
-		else if (globalSettings) navigate(homePath([], face.from));
-		else if (info?.present) links.open({ kind: "workspace", workspace: info.workspace }, { kind: "settings" });
-	};
 	return (
 		<>
 			{!inCoding && page.kind !== "loading" && <ReturnToRail open={open} />}
@@ -137,18 +90,6 @@ function SharedHeader() {
 						<a className="ia-chip" title={t("home")} aria-label={t("home")} href={href(homePath([]))}>
 							<HomeIcon />
 						</a>
-						{(settings || info?.present) && (
-							<button
-								type="button"
-								data-coding-pi-settings={pressed ? "on" : "off"}
-								title={t("settings")}
-								aria-label={t("settings")}
-								aria-pressed={pressed}
-								onClick={toggle}
-							>
-								<SettingsIcon />
-							</button>
-						)}
 					</div>
 				</div>
 			</TitleBarItem>
