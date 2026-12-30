@@ -2,15 +2,15 @@
 
 Four ways to read and write in [Pi Roam](https://docs.earendil.com/pi/latest/roam). Pick a theme for yourself without changing anyone else’s view or overwriting Pi’s own Light, Dark or System setting.
 
+**[Pi Roam Reframed](https://roam-reframed.smeidu.com/)** · [Compare the four themes](https://roam-reframed.smeidu.com/#themes) · [Install](#install)
+
 Part of the **[UX-reframe plugin collection](https://github.com/search?q=user%3Asmeidu+topic%3Api-roam-ux-reframe&type=repositories)**. Works on its own or alongside [UX-reframe · Overview](https://github.com/smeidu/pi-roam-ux-reframe-overview).
 
-| opinionated Elanor | E-ink |
-| --- | --- |
-| ![Pi’s light appearance with a teal Send button](docs/elanor.webp) | ![Charcoal sidebar and monochrome conversation on pale paper](docs/eink.webp) |
-| **smeidu’s choice** | **Pineapple** |
-| ![Pale sand chat with cream messages and a round brown-red Send button](docs/smeidu.webp) | ![Pixel-art Hawaiian beach with pineapples, dark glass message cards and gold controls](docs/pineapple.webp) |
+<a href="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/c62032456bce1213c1f6ce51eeaa658cdb04d316/docs/screenshots/ui-themes-motion.webp"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/c62032456bce1213c1f6ce51eeaa658cdb04d316/docs/screenshots/ui-themes-motion.webp"><img src="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/c62032456bce1213c1f6ce51eeaa658cdb04d316/docs/screenshots/ui-themes.webp" alt="The same coastal walk chat in opinionated Elanor, E-ink, smeidu’s choice and Pineapple. The miniature pineapple beside the fourth label previews Pi’s working indicator."></picture></a>
 
-*The same fictional conversation in an isolated test Pi. Select an image for a closer look.*
+*One sample conversation, four themes. Select the comparison to enlarge it.*
+
+[Elanor](docs/elanor.webp) · [E-ink](docs/eink.webp) · [smeidu’s choice](docs/smeidu.webp) · [Pineapple](docs/pineapple.webp)
 
 ## Install
 
@@ -22,20 +22,20 @@ git:github.com/smeidu/pi-roam-ux-reframe-themes@main
 
 Then open **Your settings → Preferences → Appearance**, turn on **UX-reframe · UI Themes** and select a theme. Changes take effect immediately and follow your sign-in on this Pi. Switch it off to restore Pi’s appearance without forgetting your choice. It starts off for new users.
 
-Follow `main` for updates you can review in Plugins, or pin `git:github.com/smeidu/pi-roam-ux-reframe-themes@v0.1.8`. Install only one source. If replacing a local copy of `smeidu.reframe`, remove its source first. The plugin ID and both appearance preference keys are unchanged. Distributed through GitHub, not npm.
+Follow `main` for updates you can review in Plugins, or pin `git:github.com/smeidu/pi-roam-ux-reframe-themes@v0.1.14`. Install only one source. If replacing a local copy of `smeidu.reframe`, remove its source first. The plugin ID and both appearance preference keys are unchanged. Distributed through GitHub, not npm.
 
 ## Pick a theme
 
 - **opinionated Elanor** (default) follows Pi’s appearance and highlights the available Send button in teal.
-- **E-ink** pairs a charcoal sidebar with light paper, black ink, crisp rules, monospaced sender labels and reduced fades. Critical errors retain color.
-- **smeidu’s choice** uses the [UX-reframe microsite’s](https://roam-reframed.smeidu.com/) Ember palette: a warm ivory sidebar, a flat Ember-red chat window, cream surfaces and brown-red actions. The composer and messages have rounded corners, and Send is circular. The model selector shows a short name such as **Astra**, **Grok** or **Opus** beside the thinking level. Open the selector to see full model names, versions and providers. It prefers ALLO if installed, with bundled Roboto as fallback. On phones, conversation text is 18px at default scale.
-- **Pineapple** keeps your messages on soft yellow with black text, and Pi’s answers on dark glass. It pairs translucent cards and golden controls with **Sunset Save Point**, a pixel-art cove inspired by Kauaʻi. Look for jungle cliffs, a waterfall, a little sailboat and a pineapple in sunglasses. While Pi works, a tiny pineapple grows, winks and stacks into rings. Reduce Motion keeps it still. [Desktop](docs/pineapple.webp) · [Phone](docs/pineapple-phone.webp) · [Wallpaper](images/coast-wide.webp)
+- **E-ink style** pairs a charcoal sidebar with light paper, black ink, crisp rules, monospaced sender labels and reduced fades. Critical errors retain color.
+- **smeidu’s choice** uses the [UX-reframe microsite’s](https://roam-reframed.smeidu.com/) Ember palette: a warm ivory sidebar, a flat Ember-red chat window with a light paper grain, cream surfaces and brown-red actions. The composer and messages have rounded corners, and Send is circular. The model selector shows a short name such as **Astra**, **Grok** or **Opus** beside the thinking level. Open the selector to see full model names, versions and providers. It prefers ALLO if installed, with bundled Roboto as fallback. The name in the desktop title bar uses Roboto Mono. On phones, conversation text is 18px at default scale.
+- **Pineapple** keeps your messages on soft yellow with black text, and Pi’s answers on dark glass. It pairs translucent cards and golden controls with **Sunset Save Point**, a pixel-art cove inspired by Kauaʻi. Look for jungle cliffs, a waterfall, a little sailboat and a pineapple in sunglasses. While Pi works, a tiny pineapple grows, winks and stacks into rings. Look near the shoreline for two quiet surprises. Reduce Motion keeps the working mark still and skips the crab crossing. [Desktop](docs/pineapple.webp) · [Phone](docs/pineapple-phone.webp) · [Wallpaper](images/coast-wide.webp)
 
 In **smeidu’s choice** and **Pineapple**, open **…** in the composer for location and session figures. Below an answer, Copy stays visible and **…** offers Quote and the timestamp.
 
 ## What the plugin does
 
-The server registers two personal preferences: enabled and theme. No provider sign-in, external asset requests or analytics. The plugin styles Pi’s web interface, not embedded pages. In hosted windows, E-ink and Pineapple ask Pi’s host bridge for light icons on the dark machine header. Leaving those themes restores the current Pi preference.
+The server registers two personal preferences: enabled and theme. No provider sign-in, external asset requests or analytics. The plugin styles Pi’s web interface, not embedded pages. In hosted windows, E-ink style and Pineapple ask Pi’s host bridge for light icons on the dark machine header. Leaving those themes restores the current Pi preference.
 
 Tested with **Pi Roam 1.12.0** and the built-in Preferences, Page frame and Transcript plugins. The menus replace Pi’s `ComposerFooterView` and `AnswerFoot` components, delegating to the built-ins for the other themes. Other plugins replacing those same components can conflict.
 
@@ -57,8 +57,14 @@ Roboto and Roboto Mono are bundled as local subsets; see [font provenance](fonts
 
 Open `art/pineapple.html` locally to preview the working mark. To rebuild the sprite, save the 2× strip and run `cwebp -lossless -m 6 pineapple-strip.png -o images/pineapple-strip.webp`.
 
-Independent community plugin by [smeidu](https://github.com/smeidu).
+## Feedback
+
+What works well for you, and what gets in the way? Send me feedback on [X (@smeidu)](https://x.com/smeidu) or by email at [markus@smeidu.com](mailto:markus@smeidu.com).
+
+— Markus Schmeiduch
 
 ## License
 
-Code and artwork: [MIT](LICENSE). Roboto and Roboto Mono stay under the SIL Open Font License 1.1; see [Roboto](fonts/Roboto-OFL.txt) and [Roboto Mono](fonts/RobotoMono-OFL.txt).
+UX work: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Plugin code: [MIT](LICENSE)
+
+CC BY 4.0 covers my UX research and design work on [Pi Roam Reframed](https://roam-reframed.smeidu.com/). The artwork shipped with this plugin is also available under MIT. [Roboto](fonts/Roboto-OFL.txt) and [Roboto Mono](fonts/RobotoMono-OFL.txt) remain under the SIL Open Font License 1.1.

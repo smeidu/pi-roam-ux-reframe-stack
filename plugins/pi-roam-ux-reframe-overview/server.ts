@@ -8,11 +8,12 @@ import {
 	type PiRoamPrincipal,
 	queries,
 	query,
+	ShareList,
 	str,
 } from "@earendil-works/pi-roam/v1";
 import { serveMarks, serveSelections, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { Board, BoardId, BoardRows, Seen, Sessions } from "./contract.ts";
-import { apply, empty, type Mutation, type Snapshot } from "./model.ts";
+import { apply, empty, type Member, type Mutation, participants, readBoard, type Snapshot } from "./model.ts";
 import { overview } from "./plugin.ts";
 
 const Boards = overview.table("boards", { version: 1, columns: { id: BoardId, snapshot: str() }, key: ["id"] });
@@ -45,7 +46,7 @@ export default defineFacet((host) => {
 			update: ({ id, mutation }, ctx) =>
 				self.tx(async (tx) => {
 					const found = await tx.get(rows, { id });
-					const board: Snapshot = found ? JSON.parse(found.snapshot) : empty();
+					const board: Snapshot = found ? readBoard(found.snapshot) : empty();
 					apply(board, JSON.parse(mutation), Date.now());
 					tx.put(rows, { id, snapshot: JSON.stringify(board) });
 					return null;
@@ -58,7 +59,7 @@ export default defineFacet((host) => {
 		};
 	});
 	thingServer(host, Board, {
-		implement: ({ thing, self, granted }) => {
+		implement: ({ thing, workspace, self, granted }) => {
 			const store = self.get(Store, {});
 			const update = (mutation: Mutation, ctx: Ctx<PiRoamPrincipal>) =>
 				store.update({ id: thing, mutation: JSON.stringify(mutation) }, ctx);
@@ -68,8 +69,26 @@ export default defineFacet((host) => {
 						[self.liveQuery(store.rows.one, { id: thing }, { first: 1 })],
 						([{ rows }]) => rows[0]?.snapshot ?? JSON.stringify(empty()),
 					),
-				change: ({ command, revision }, ctx) =>
-					update({ actor: person(ctx), command, revision, manage: granted.has("manage") }, ctx),
+				change: async ({ command, revision }, ctx) => {
+					const actor = person(ctx);
+					const recipientId =
+						command.op === "offer"
+							? command.recipient
+							: (command.op === "assign" || command.op === "add") && command.assignment?.kind === "person"
+								? command.assignment.recipient
+								: undefined;
+					let recipient: Member | undefined;
+					if (recipientId) {
+						const share = await ctx.get(ShareList, { workspace, thing });
+						const held = await share.list.watch(ctx);
+						try {
+							recipient = participants(held.value.rows).find((p) => p.person === recipientId);
+						} finally {
+							await held.stop();
+						}
+					}
+					return update({ actor, recipient, command, revision, manage: granted.has("manage") }, ctx);
+				},
 				pin: ({ decision, revision }, ctx) =>
 					update(
 						{ actor: person(ctx), command: { op: "pin", decision }, revision, manage: granted.has("manage") },

@@ -88,6 +88,7 @@ it("opts in, persists across reload, isolates people and responds to a second si
 		);
 		await browser.wait(`${scheme} === "dark"`);
 		const nativeCanvas = await browser.evaluate(canvas);
+		assert.equal(await browser.text('[data-rf-option="eink"] > span:last-child'), "E-ink style");
 		await browser.click('[data-rf-option="eink"]');
 		await browser.wait(`${skin} === "eink"`);
 		assert.equal(await browser.evaluate(canvas), "#f5f5f3");
@@ -101,6 +102,14 @@ it("opts in, persists across reload, isolates people and responds to a second si
 		assert.equal(await browser.evaluate(canvas), "#f0ddce");
 		assert.equal(await browser.evaluate(`${colors}[0]`), "rgb(188, 69, 28)");
 		await browser.settled(".rf-themes");
+		const accountFont = 'getComputedStyle(document.querySelector("[data-title-bar] [data-account] span")).fontFamily';
+		assert.match(await browser.evaluate<string>(accountFont), /UX-reframe Roboto Mono/);
+		assert.equal(
+			await browser.evaluate(
+				`document.fonts.load('16px "UX-reframe Roboto Mono"').then(faces => faces.some(face => face.status === "loaded"))`,
+			),
+			true,
+		);
 		assert.equal(
 			await browser.evaluate(
 				`getComputedStyle(document.querySelector('[data-rf-option="elanor"] .rf-sample')).colorScheme`,
@@ -120,6 +129,8 @@ it("opts in, persists across reload, isolates people and responds to a second si
 		await browser.wait(`!${skin} && ${scheme} === "dark"`);
 		assert.equal(await browser.evaluate(canvas), nativeCanvas);
 		await browser.size(DESKTOP);
+		await browser.wait('document.querySelector("[data-title-bar]:not([data-top-bar=phone]) [data-account] span")');
+		assert.doesNotMatch(await browser.evaluate<string>(accountFont), /UX-reframe Roboto Mono/);
 		await browser.click('[data-rf-option="smeidu"]');
 		await browser.wait(`${skin} === "smeidu"`);
 		const other = await person(server, { name: "Other" }, context);
@@ -291,8 +302,16 @@ for (const theme of ["pineapple", "smeidu"]) {
 			const checkEmber = async () => {
 				const style = (selector: string, property: string) =>
 					browser.evaluate<string>(`getComputedStyle(document.querySelector("${selector}")).${property}`);
-				assert.equal(await style("[data-transcript]", "backgroundColor"), "rgb(240, 221, 206)");
-				assert.equal(await style("[data-transcript]", "backgroundImage"), "none");
+				assert.equal(await style("[data-transcript]", "backgroundColor"), "rgba(0, 0, 0, 0)");
+				const paper = await browser.evaluate(`(async () => {
+					const pane = document.querySelector("[data-transcript]").parentElement;
+					const paint = getComputedStyle(pane);
+					const grain = new Image();
+					grain.src = paint.backgroundImage.split('"')[1];
+					await grain.decode();
+					return [paint.backgroundColor, /^url\\("[^"]*ember-grain[^"]*"\\)$/.test(paint.backgroundImage), grain.naturalWidth];
+				})()`);
+				assert.deepEqual(paper, ["rgb(240, 221, 206)", true, 180]);
 				assert.equal(await style("[data-composer-field]", "backgroundColor"), "rgb(255, 250, 246)");
 				assert.equal(await style("[data-composer-field]", "borderRadius"), "16px");
 				assert.equal(await style("[data-composer-send]", "borderRadius"), "50%");
@@ -352,6 +371,22 @@ for (const theme of ["pineapple", "smeidu"]) {
 					await browser.screenshot(join(process.env.THEME_SHOTS, `${id}.png`));
 				}
 			}
+			const inlineMore = async () => {
+				const control = await browser.evaluate(`(() => {
+					const footer = document.querySelector("[data-composer-footer]");
+					const model = footer.querySelector("[data-providers-model-trigger]");
+					const thinking = footer.querySelector("[data-providers-thinking]");
+					const more = footer.querySelector('[data-rf-more="session"]');
+					const m = model.getBoundingClientRect();
+					const t = thinking.getBoundingClientRect();
+					const b = more.getBoundingClientRect();
+					const style = getComputedStyle(more);
+					return [Math.abs(t.left - m.right - (b.left - t.right)) < 1, Math.abs(b.top - t.top) < 1,
+						style.backgroundColor, style.color, style.paddingInline === getComputedStyle(thinking).paddingInline];
+				})()`);
+				assert.deepEqual(control, [true, true, "rgba(0, 0, 0, 0)", "rgb(0, 0, 0)", true]);
+			};
+			if (!tropical) await inlineMore();
 			await browser.click("[data-rf-more=session]");
 			await browser.wait('document.querySelector("[data-rf-menu=session] [data-sessions-location]")');
 			await browser.settled("[data-rf-menu=session]");
@@ -374,6 +409,7 @@ for (const theme of ["pineapple", "smeidu"]) {
 			if (!tropical) {
 				await checkEmber();
 				await expectShort("Astra");
+				await inlineMore();
 			} else await checkCoast(216, 380);
 			if (process.env.THEME_SHOTS) await browser.screenshot(join(process.env.THEME_SHOTS, `${theme}-phone.png`));
 			await browser.click("[data-rf-more=answer]");
@@ -412,7 +448,7 @@ for (const theme of ["pineapple", "smeidu"]) {
 		}
 	});
 }
-it("E-ink uses a charcoal rail and monochrome marks without darkening the conversation", async (t) => {
+it("E-ink style uses a charcoal rail and monochrome marks without darkening the conversation", async (t) => {
 	const source = await copyFixture(t);
 	const page = await openPage({ plugins: [source], viewport: DESKTOP, as: owner, colorScheme: "light" }, context);
 	const { server, browser } = page;
@@ -475,7 +511,7 @@ it("E-ink uses a charcoal rail and monochrome marks without darkening the conver
 	}
 });
 
-it("Pineapple and E-ink request a light machine name without changing Pi's preference", async (t) => {
+it("Pineapple and E-ink style request a light machine name without changing Pi's preference", async (t) => {
 	const source = await copyFixture(t);
 	const page = await openPage({ plugins: [source], viewport: DESKTOP, as: owner, colorScheme: "light" }, context);
 	const { browser, server } = page;
@@ -616,6 +652,95 @@ it("Pineapple animates the native working cell in place and respects reduced mot
 		await browser.click(toggle);
 		await browser.wait(`!${active}`);
 		assert.equal(await browser.evaluate(paint), native);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("Pineapple’s shoreline has a keyboard- and touch-accessible bottle and one quiet crab", async (t) => {
+	const source = await copyFixture(t);
+	const shore = join(source, "pineapple-shore.tsx");
+	const production = await readFile(shore, "utf8");
+	const delay = "30000 + Math.random() * 35000";
+	assert.ok(production.includes(delay));
+	// Use the real timer and CSS animation without delaying the whole browser test.
+	await writeFile(shore, production.replace(delay, "120"));
+	const page = await openPage({ plugins: [source], viewport: DESKTOP, as: owner }, context);
+	const { server, browser } = page;
+	const bottle = "[data-rf-bottle]";
+	const note = "[data-rf-bottle-note]";
+	const crab = "[data-rf-crab]";
+	const motion = (value: string) =>
+		browser.call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value }] });
+	try {
+		const store = await thingsStore(server.host, context);
+		const session = await store.makeWorkspace(
+			{
+				workspace: store.pi,
+				kind: SessionWorkspace.name,
+				name: "A quiet cove",
+				input: {},
+				by: { kind: "plugin", plugin: ids.plugin("test.maker") },
+			},
+			context,
+		);
+		await motion("reduce");
+		await page.open("/?modal=pi.chrome.me/preferences");
+		await browser.settled(toggle);
+		await browser.click(toggle);
+		await browser.wait(active);
+		await browser.click('[data-rf-option="pineapple"]');
+		await browser.wait('document.documentElement.dataset.rfTheme === "pineapple"');
+		await page.open(`/w/${store.pi}/${session}?app=pi.coding.app`);
+		await browser.settled(bottle);
+		await browser.evaluate(`document.querySelector("${bottle}").focus()`);
+		await browser.enter();
+		await browser.settled(note);
+		assert.match(await browser.text(note), /If found, return to the sea\. Do not assign to agent\./);
+		if (process.env.THEME_SHOTS) await browser.screenshot(join(process.env.THEME_SHOTS, "bottle.png"));
+		await browser.escape();
+		await browser.wait(`!document.querySelector("${note}") && document.activeElement.matches("${bottle}")`);
+		assert.equal(await browser.evaluate(`document.querySelector("${crab}") === null`), true);
+
+		await motion("no-preference");
+		await browser.wait(`document.querySelector("${crab}")?.getAnimations().length === 1`);
+		assert.equal(
+			await browser.evaluate(`document.querySelector("${crab}").getAnimations()[0].effect.getTiming().duration`),
+			60000,
+		);
+		assert.equal(await browser.evaluate(`getComputedStyle(document.querySelector("${crab}")).pointerEvents`), "none");
+		assert.equal(
+			await browser.evaluate(`(() => {
+			const runway = document.querySelector("${crab}").parentElement;
+			return runway.clientWidth > 44 && runway.clientWidth === runway.parentElement.clientWidth;
+		})()`),
+			true,
+		);
+		if (process.env.THEME_SHOTS) {
+			await browser.evaluate(
+				`(() => { const crossing = document.querySelector("${crab}").getAnimations()[0]; crossing.pause(); crossing.currentTime = crossing.effect.getComputedTiming().duration * .54; })()`,
+			);
+			await browser.screenshot(join(process.env.THEME_SHOTS, "crab.png"));
+		}
+		await browser.evaluate(`document.querySelector("${crab}").getAnimations()[0].finish()`);
+		await browser.wait(`!document.querySelector("${crab}")`);
+		await browser.size(PHONE);
+		await browser.settled(bottle);
+		await browser.click(bottle);
+		await browser.settled(note);
+		assert.match(await browser.text(note), /Do not assign to agent/);
+		if (process.env.THEME_SHOTS) await browser.screenshot(join(process.env.THEME_SHOTS, "bottle-phone.png"));
+		assert.equal(await browser.evaluate(`document.querySelector("${crab}") === null`), true);
+		await server.host.root(
+			async (ctx) => {
+				const pref = await ctx.get(MyPreferences, { key: ReframeTheme.name });
+				await pref.set({ version: 1, value: "elanor" }, ctx);
+			},
+			context,
+			{ principal: page.as },
+		);
+		await browser.wait(`!document.querySelector("${bottle}") && !document.querySelector("${note}")`);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);

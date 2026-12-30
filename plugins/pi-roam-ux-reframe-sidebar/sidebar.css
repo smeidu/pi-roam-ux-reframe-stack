@@ -253,6 +253,41 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	padding-top: 6px;
 	border: 0;
 }
+/* Native macOS has no shared title row. Settings and Collapse join the
+ * action bar instead of taking up a second row under it. */
+[data-coding-sidebar] > :has(> .ia-footer[data-ia-inline]) {
+	display: none;
+}
+[data-coding-sidebar]:has([data-ia-inline]) [data-ia-list-frame] {
+	container: ia-mac / inline-size;
+}
+[data-ia-list-frame] [data-coding-rail-actions]:has(.ia-end > .ia-tools) {
+	flex-wrap: nowrap;
+	padding-inline: 10px;
+}
+.ia-end > .ia-tools button {
+	margin: 0;
+	block-size: calc(var(--ia-size) - 2px);
+}
+@container ia-mac (width < 278px) {
+	[data-ia-list-frame] [data-coding-rail-actions]:has(.ia-end > .ia-tools) {
+		--ia-size: 30px;
+		gap: 4px;
+		padding-inline: 6px;
+	}
+	.ia-start [data-coding-pi-mark] {
+		margin-inline-start: 0;
+	}
+}
+@container ia-mac (width < 236px) {
+	[data-ia-list-frame] [data-coding-rail-actions]:has(.ia-end > .ia-tools) {
+		--ia-size: 28px;
+		gap: 2px;
+	}
+	[data-coding-rail-actions]:has(.ia-start) [data-coding-new] {
+		inline-size: 24px;
+	}
+}
 /* Compact mode already has a separate vertical toolbar. Keep it above any
  * fallback controls and below the flexible space, even with no projects. */
 [data-coding-sidebar][data-collapsed]:has(.ia-start) > [data-coding-compact-top] {
@@ -345,4 +380,17 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 	border: 1px solid var(--ia-line);
 	border-right: 0;
 	border-radius: 9px 0 0 9px;
+}
+
+/* The hosted New Session screen has no tab strip. Leave the entire shared
+ * header to the app canvas, including the area behind the host's switcher.
+ * Move the spacer's height outside the rail so its fill and divider both
+ * begin at the top of the composer screen, without adding a second gap. */
+[data-coding-app]:has([data-coding-start]):not(:has([data-title-row="up"]))
+	> [data-coding-sidebar][data-collapsed]:has([data-ia-host-row]) {
+	margin-block-start: var(--title-row-block-size, 0px);
+	scroll-padding-block-start: 0;
+	& > [data-coding-title-row] {
+		display: none;
+	}
 }

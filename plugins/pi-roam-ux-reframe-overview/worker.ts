@@ -4,7 +4,7 @@ import { answered, defineTool, getThingWith, thingTools } from "@earendil-works/
 import { Board, BoardId, Reply } from "./contract.ts";
 export default defineFacet((_host, self) => {
 	thingTools(self, Board, {
-		description: "UX-reframe · Overview: reply to a person’s explicit board brief in this session.",
+		description: "UX-reframe · Overview: reply to a person’s explicit ticket request in this session.",
 		tools: () => [
 			defineTool({
 				name: "reply",

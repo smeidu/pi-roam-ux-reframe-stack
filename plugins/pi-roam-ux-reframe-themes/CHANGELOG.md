@@ -1,3 +1,28 @@
+## [0.1.14]
+
+- **Pineapple** gives the tiny crab a leisurely one-minute crossing instead of a five-second dash.
+
+## [0.1.13]
+
+- **Pineapple** adds two quiet shoreline discoveries: a message in a bottle and an occasional pixel crab making off with a pineapple ring. Reduce Motion skips the crossing.
+
+## [0.1.12]
+
+- **Pineapple** uses light labels and icons on dark file chips inside yellow user messages, including uploaded images.
+
+## [0.1.11]
+
+- The theme is now called **E-ink style**. Existing selections are unchanged.
+- In **smeidu’s choice**, the composer’s More menu now sits next to the model and thinking controls as three black dots without a filled background.
+
+## [0.1.10]
+
+- **smeidu’s choice** uses the bundled Roboto Mono for the name in the desktop title bar.
+
+## [0.1.9]
+
+- **smeidu’s choice** keeps the flat Ember-red chat window and adds a light paper grain. No gradient and no pixel art.
+
 ## [0.1.8]
 
 - **smeidu’s choice** returns the chat window to a flat Ember red. The gradient, paper texture and pixel fragments are gone.
@@ -34,4 +59,4 @@
 
 ## [0.1.0]
 
-First public release of UX-reframe · UI Themes. Includes opinionated Elanor, E-ink, smeidu’s choice and Pineapple, with per-person preferences and English and German controls. Existing local theme preferences carry over.
+First public release of UX-reframe · UI Themes. Includes opinionated Elanor, E-ink style, smeidu’s choice and Pineapple, with per-person preferences and English and German controls. Existing local theme preferences carry over.

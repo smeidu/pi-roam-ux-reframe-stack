@@ -15,7 +15,9 @@ Four plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed 
 2. Review **IA + Sidebar Usability**, **UI Themes**, **Overview** and **Usage**, then install and apply. Plugins can access your Pi’s data. Only install sources you trust.
 3. Open **Coding** for the sidebar and click a project name for Overview. In **Your settings → Preferences → Appearance**, turn on **UX-reframe · UI Themes** and, if wanted, **UX-reframe · Usage**. Both switches start off. Usage is for Pi owners only.
 
-**Already installed one of these?** Don’t add a second copy of the same plugin. Keep your individual sources, or remove those sources in Plugins before installing the stack. Pi retains plugin data when a source is removed. The stack uses the same plugin IDs. On a shared Pi, check with teammates before switching.
+**Updating an existing Stack?** Check for updates in **Plugins**, review the changes and apply to the existing source. In Overview, previous Review cards now appear in Doing. Existing tickets and drafts are retained.
+
+**Already installed one of these separately?** Don’t add a second copy of the same plugin. Keep your individual sources, or remove those sources in Plugins before installing the stack. Pi retains plugin data when a source is removed. The stack uses the same plugin IDs. On a shared Pi, check with teammates before switching.
 
 ### Terminal alternative
 
@@ -29,11 +31,11 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 [Sidebar](#sidebar) · [UI Themes](#ui-themes) · [Overview](#overview) · [Usage](#usage)
 
-*Select a screenshot to enlarge it. Sidebar, Overview and Usage use the opinionated Elanor theme. The projects and usage figures are examples from a test Pi.*
+*Select a screenshot to enlarge it. Sidebar and Usage use the opinionated Elanor theme. The projects and usage figures are examples from a test Pi.*
 
 ### Sidebar
 
-[IA + Sidebar Usability 0.1.9 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
+[IA + Sidebar Usability 0.1.11 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
 
 **Desktop · Radius** — Keep **East coast walks** pinned while you fold **Projects** and **More**, or collapse the sidebar to an icon strip. Home, Settings and the sidebar toggle stay beside the machine switcher.
 
@@ -45,7 +47,7 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 ### UI Themes
 
-[0.1.8 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-themes#install)
+[0.1.14 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-themes#install)
 
 Compare the same conversation in **opinionated Elanor**, **E-ink**, **smeidu’s choice** and **Pineapple**. Your choice follows your sign-in on this Pi without changing anyone else’s view.
 
@@ -53,17 +55,17 @@ Compare the same conversation in **opinionated Elanor**, **E-ink**, **smeidu’s
 
 ### Overview
 
-[0.2.2 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
+[0.5.3 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
 
-Open a Coding project to see what changed since your last visit. Here, the team has pinned a publishing decision, Pi has a draft ready for review, and the next task is to verify the route length.
+Open a Coding project, pin a decision and assign a ticket to a person or a project session. Assigning a session does not send anything until you start it. **Needs you** brings questions and drafts back to the board. A reply does not move the ticket to Done. [Workflow, permissions and costs](plugins/pi-roam-ux-reframe-overview/README.md#use-it)
 
-[![Island field guide with a pinned decision, a trail introduction ready for review, recent activity and tasks in To do, In progress and Done.](docs/screenshots/overview.webp?v=2)](docs/screenshots/overview.webp?raw=true&v=2)
+[![A desktop board with a pinned decision and a draft needing review, alongside a phone view with a ticket ready to assign.](plugins/pi-roam-ux-reframe-overview/docs/board-and-phone.webp)](plugins/pi-roam-ux-reframe-overview/docs/board-and-phone.webp?raw=true)
 
 ### Usage
 
-[0.2.0 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-usage#install)
+[0.3.0 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-usage#install)
 
-Check the percentage **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radius. Hover, focus or tap the meter for reset times. These sample readings show the Codex thread footer and the monthly Radius allowance on Home.
+Check the percentage **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radius. OpenRouter shows spending limits and available balance when authorized. Hover, focus or tap the meter for available reset times. These sample readings show the Codex thread footer and the monthly Radius allowance on Home.
 
 [![Sample Codex meters show 36% used over five hours and 68% for the week, with reset times. Radius shows 42% of the monthly allowance used.](docs/screenshots/usage.webp?v=2)](docs/screenshots/usage.webp?raw=true&v=2)
 
@@ -72,7 +74,7 @@ Check the percentage **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radi
 ## Updates and removal
 
 - Tested with **Pi Roam 1.12.0** and its standard built-in plugins. Other plugins replacing the same UI components can conflict.
-- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.3.0` instead. The stack updates as one source, not automatically with each standalone repository.
+- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.4.0` instead. The stack updates as one source, not automatically with each standalone repository.
 - Turn individual plugins off in **Plugins** and apply. To remove all four, remove the stack source.
 
 ## How the stack is built

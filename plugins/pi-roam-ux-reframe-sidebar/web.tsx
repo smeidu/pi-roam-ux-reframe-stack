@@ -24,6 +24,7 @@ import {
 import {
 	messages as chrome,
 	HostKeepsSignIn,
+	HostNeedsSeparateBar,
 	PluginsApp,
 	useSharedPhoneBar,
 	useTitleRow,
@@ -127,7 +128,11 @@ function Footer({ model }: { model: RailFootModel }) {
 	const { frame, inbox, settings } = model;
 	// Desktop hosts already supply Home beside their machine switcher.
 	const hostHome = useRegistry(HostKeepsSignIn) === true && frame.kind === "sidebar";
-	const { setElement, dock, hostRow } = useHostTools(hostHome);
+	// Only native apps reserve a separate bar. A Radius or browser tab on
+	// the same Mac keeps its existing Plugins shortcut and title-row layout.
+	const separate = useRegistry(HostNeedsSeparateBar) === true;
+	const macApp = hostHome && separate && navigator.platform.startsWith("Mac");
+	const { setElement, dock, hostRow } = useHostTools(hostHome && !macApp);
 	const phone = frame.kind === "drawer";
 	const shared = useSharedPhoneBar() && phone;
 	usePhoneSettings(shared ? settings : undefined);
@@ -217,7 +222,7 @@ function Footer({ model }: { model: RailFootModel }) {
 	const endActions = (
 		<>
 			{mail}
-			{me?.kind === "person" && me.owner && (
+			{!macApp && me?.kind === "person" && me.owner && (
 				<a
 					className="ia-chip"
 					data-ia-plugins=""
@@ -243,6 +248,7 @@ function Footer({ model }: { model: RailFootModel }) {
 			<SettingsIcon />
 		</button>
 	);
+	const inline = macApp && !compact && slots !== undefined;
 	const tools = (
 		<div ref={setElement} className="ia-tools" data-ia-docked={dock ? "" : undefined}>
 			{phone && homeLink}
@@ -258,13 +264,14 @@ function Footer({ model }: { model: RailFootModel }) {
 		<div
 			ref={foot}
 			data-ia-shared={shared ? "" : undefined}
+			data-ia-inline={inline ? "" : undefined}
 			className="ia-footer"
 			data-ia-host-row={hostRow ? "" : undefined}
 			data-coding-rail-foot=""
 		>
 			{slots ? createPortal(home, slots.start) : home}
 			{slots ? createPortal(endActions, slots.end) : endActions}
-			{tools}
+			{inline ? createPortal(tools, slots.end) : tools}
 		</div>
 	);
 }
