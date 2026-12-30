@@ -408,16 +408,20 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
  const tools=header.querySelector('.ia-phone-title .ia-tools');
  const r=rail.getBoundingClientRect(), f=face.getBoundingClientRect(), t=tools.getBoundingClientRect();
  const hit=(x,y)=>rail.contains(document.elementFromPoint(x,y));
- const cx=r.left+r.width/2,cy=r.top+r.height/2;
- const edges=[-21.5,21.5].every(d=>hit(cx+d,cy)&&hit(cx,cy+d))&&!hit(f.left+1,cy);
+ const edges=[r.left+0.5,r.right-0.5].every(x=>[r.top+0.5,r.bottom-0.5].every(y=>hit(x,y)))&&!hit(r.right+0.5,r.top+24);
+ const button=getComputedStyle(rail,'::before');
+ const left=r.left+parseFloat(button.left), right=left+parseFloat(button.width);
+ const top=r.top+parseFloat(button.marginTop);
+ const icon=rail.querySelector('svg').getBoundingClientRect();
+ const centered=Math.abs(icon.left+icon.width/2-(left+right)/2)<=0.5;
  const matching=[rail,face].every(el=>{
- const style=getComputedStyle(el),group=getComputedStyle(tools);
+ const style=el===rail?button:getComputedStyle(el),group=getComputedStyle(tools);
  return style.backgroundColor===group.backgroundColor&&style.borderTopColor===group.borderTopColor;
  });
- return [r.left,r.width,r.height,f.left-r.right,f.right,t.left,t.height,
- r.top===t.top&&f.top===t.top&&f.bottom===t.bottom,matching,edges,getComputedStyle(face).pointerEvents];
+ return [r.left,r.width,r.height,left,f.left-right,f.right,t.left,t.height,
+ top===t.top&&parseFloat(button.height)===t.height&&f.top===t.top&&f.bottom===t.bottom,matching,edges,centered,getComputedStyle(face).pointerEvents];
  })()`);
-			assert.deepEqual(result, [5, 34, 38, 5, homeLeft - 8, homeLeft - 8, 38, true, true, true, "none"]);
+			assert.deepEqual(result, [0, 46, 48, 7, 7, homeLeft - 8, homeLeft - 8, 38, true, true, true, true, "none"]);
 		};
 		await checkPhoneGroup("[data-coding-rail-open]", 114);
 		await browser.evaluate(`document.documentElement.style.setProperty('--titlebar-area-x','118px')`);
