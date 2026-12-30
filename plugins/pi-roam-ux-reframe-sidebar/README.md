@@ -8,15 +8,15 @@ Part of the [UX-reframe plugin collection](https://github.com/search?q=user%3Asm
 
 **Desktop · Radius** — Keep *East coast walks* pinned while folding Projects and More, or collapse the sidebar to an icon strip.
 
-[![Expanded, folded and compact sidebars under the Radius header. Only Pinned is open in the middle view.](https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/cdbf0f60fe1d49d7463bb987dfc68a684016bd2c/docs/screenshots/sidebar-desktop.webp)][sidebar-desktop]
+[![Expanded, folded and compact sidebars under the Radius header. Only Pinned is open in the middle view.](https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/06fc6a29532a813b30e9e58d8de2670cd7d2cd04/docs/screenshots/sidebar-desktop.webp)][sidebar-desktop]
 
-[sidebar-desktop]: https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/cdbf0f60fe1d49d7463bb987dfc68a684016bd2c/docs/screenshots/sidebar-desktop.webp
+[sidebar-desktop]: https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/06fc6a29532a813b30e9e58d8de2670cd7d2cd04/docs/screenshots/sidebar-desktop.webp
 
 **Mobile · Radius** — The header stays in place when you open the drawer. Quick actions stay at the bottom.
 
-[![A sample chat on a phone, then the open sidebar showing a pinned session, projects and quick actions below the same Radius header.](https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/cdbf0f60fe1d49d7463bb987dfc68a684016bd2c/docs/screenshots/sidebar-mobile.webp)][sidebar-mobile]
+[![A sample chat on a phone, then the open sidebar showing a pinned session, projects and quick actions below the same Radius header.](https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/06fc6a29532a813b30e9e58d8de2670cd7d2cd04/docs/screenshots/sidebar-mobile.webp)][sidebar-mobile]
 
-[sidebar-mobile]: https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/cdbf0f60fe1d49d7463bb987dfc68a684016bd2c/docs/screenshots/sidebar-mobile.webp
+[sidebar-mobile]: https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/06fc6a29532a813b30e9e58d8de2670cd7d2cd04/docs/screenshots/sidebar-mobile.webp
 
 ## Install
 
@@ -26,7 +26,7 @@ In Pi Roam, open **Plugins → Add plugin** as the Pi owner, paste the Git sourc
 git:github.com/smeidu/pi-roam-ux-reframe-sidebar@main
 ```
 
-To pin this release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-sidebar@v0.1.14`. Install only one source. Open the **Coding** app. To restore the original sidebar, disable this plugin and apply.
+To pin this release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-sidebar@v0.1.15`. Install only one source. Open the **Coding** app. To restore the original sidebar, disable this plugin and apply.
 
 ## Using the sidebar
 

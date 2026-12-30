@@ -359,15 +359,15 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 	inline-size: 19px;
 	block-size: 19px;
 }
-/* Centre a 36px button over the 32px rail slot. The transparent target
+/* Centre a 34px button over the 32px rail slot. The transparent target
  * reaches 44px square, stopping 2px short of the native switcher. */
 [data-shared-phone-bar][data-top-bar="phone"]:has(.ia-phone-title) :is([data-coding-rail-open], [data-ia-return-rail]) {
 	box-sizing: border-box;
 	position: relative;
-	inline-size: 36px;
+	inline-size: 34px;
 	block-size: 38px;
 	padding: 0;
-	margin-inline: -2px;
+	margin-inline: -1px;
 	border-radius: 10px;
 	background-color: var(--semantic-color-background-surface);
 	border: 1px solid var(--semantic-color-border-secondary);
@@ -375,7 +375,7 @@ body:has([data-coding-drawer] [data-ia-shared] button:focus-visible) [data-share
 	&::before {
 		content: "";
 		position: absolute;
-		inset: -4px -5px;
+		inset: -4px -6px;
 		inline-size: auto;
 		block-size: auto;
 		z-index: 0;

@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-ux-reframe-sidebar",
-	"version": "0.1.14",
+	"version": "0.1.15",
 	"description": "A compact action bar and collapsible Pinned, Projects and More sections for Pi Roam’s Coding sidebar.",
 	"keywords": [
 		"pi-roam-plugin"
