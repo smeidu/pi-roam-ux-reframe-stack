@@ -2,7 +2,7 @@
 
 Four plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed from one Git source. Find your sessions in the sidebar, choose a theme, catch up on a project and check subscription usage without leaving a thread.
 
-[Design study & installation guide](https://roam-reframed.smeidu.com/#install) · [Screenshots & individual plugins](#whats-included)
+**[Pi Roam Reframed](https://roam-reframed.smeidu.com/)** · [Installation guide](https://roam-reframed.smeidu.com/#install) · [Screenshots & individual plugins](#whats-included)
 
 ## Install all four
 
@@ -81,6 +81,14 @@ The root [package.json](package.json) declares `chord.plugins: ["plugins/*"]`. E
 
 [sources.lock](sources.lock) records the exact public commits. Run `sh tools/verify.sh` from a clean checkout with Git and Pi Roam on your PATH to compare each tree to its published commit and check the plugin package. The original licenses and notices, including the bundled font licenses, remain with each plugin.
 
+## Feedback
+
+Which part of Pi Roam would you change next? Send me feedback on [X (@smeidu)](https://x.com/smeidu) or by email at [markus@smeidu.com](mailto:markus@smeidu.com).
+
+— Markus Schmeiduch
+
 ## License
 
-The stack and all four plugins: [MIT](LICENSE). The bundled Roboto and Roboto Mono fonts stay under the SIL Open Font License 1.1; see [Roboto](plugins/pi-roam-ux-reframe-themes/fonts/Roboto-OFL.txt) and [Roboto Mono](plugins/pi-roam-ux-reframe-themes/fonts/RobotoMono-OFL.txt).
+UX work: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Plugin code: [MIT](LICENSE)
+
+CC BY 4.0 covers my UX research and design work on [Pi Roam Reframed](https://roam-reframed.smeidu.com/). The artwork shipped with the plugins is also available under MIT. [Roboto](plugins/pi-roam-ux-reframe-themes/fonts/Roboto-OFL.txt) and [Roboto Mono](plugins/pi-roam-ux-reframe-themes/fonts/RobotoMono-OFL.txt) remain under the SIL Open Font License 1.1.
