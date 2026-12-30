@@ -126,14 +126,58 @@ html:root[data-smeidu-reframe][data-rf-theme="smeidu"]
 	height: 1px;
 	overflow: hidden;
 }
-[data-ia-mac-home] {
-	--app-region: no-drag;
-	text-decoration: none;
-}
 .ia-chip:is(:hover, :active, [aria-pressed="true"]),
 :is([data-coding-rail-actions], [data-coding-compact-top]):has(.ia-start) > button:is(:hover, :active),
 .ia-heading button:hover {
 	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+/* Only the Mac title-bar link. Paint the glass on a separate face so
+ * the corners of the 36px hit target still work beside the drag region. */
+a.ia-chip[data-ia-mac-home] {
+	--app-region: no-drag;
+	isolation: isolate;
+	text-decoration: none;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	color: white;
+}
+[data-ia-mac-home]::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	border-radius: 50%;
+	border: 0.5px solid #fff3;
+	background: linear-gradient(
+		to bottom,
+		light-dark(rgb(30 12 0 / 17%), #ffffff24),
+		light-dark(rgb(30 12 0 / 24%), #ffffff17) 23%,
+		light-dark(rgb(30 12 0 / 22%), #ffffff1a) 78%,
+		light-dark(rgb(30 12 0 / 17%), #ffffff24)
+	);
+	box-shadow:
+		0 0.5px 4px #0000000c,
+		inset 0 0 2px #ffffff42;
+}
+[data-ia-mac-home]:hover::before {
+	background-color: light-dark(#0001, #fff1);
+}
+[data-ia-mac-home]:active::before {
+	background-color: light-dark(#0003, #fff3);
+}
+[data-ia-mac-home]:focus-visible::before {
+	outline: 2px solid var(--semantic-color-text-primary);
+	outline-offset: 1px;
+}
+/* biome-ignore lint/correctness/noUnknownMediaFeatureName: prefers-reduced-transparency is a Media Queries Level 5 preference. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+	[data-ia-mac-home]::before {
+		background: #454545;
+		border-color: currentColor;
+		box-shadow: none;
+	}
 }
 .ia-chip [data-coding-inbox-badge] {
 	position: absolute;
@@ -402,7 +446,11 @@ body:has(
 	}
 }
 /* Shared icon scale for native and contributed buttons. Leave Pi untouched. */
-[data-ia-mac-home] svg,
+[data-ia-mac-home] svg {
+	inline-size: 19px;
+	block-size: 19px;
+	color: inherit;
+}
 :is([data-coding-rail-actions], [data-coding-compact-top]):has(.ia-start) :is(button, a.ia-chip) svg {
 	inline-size: var(--ia-glyph, 19px);
 	block-size: var(--ia-glyph, 19px);

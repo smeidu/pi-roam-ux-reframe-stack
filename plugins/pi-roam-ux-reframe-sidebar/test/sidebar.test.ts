@@ -234,6 +234,16 @@ it("keeps the native Mac footer on one line at default and minimum widths", asyn
  return [links.length,!!a.closest('[data-title-bar-slot="items"]'),r.left,r.width,r.height,a.contains(document.elementFromPoint(r.left+18,r.top+18))];})()`),
 			[1, true, 338, 36, 36, true],
 		);
+		assert.deepEqual(
+			await browser.evaluate(`(()=>{
+ const home=document.querySelector('[data-ia-mac-home]');
+ const face=getComputedStyle(home,'::before');
+ const r=home.getBoundingClientRect();
+ return [face.borderRadius,face.pointerEvents,face.backgroundImage.includes('linear-gradient'),
+ getComputedStyle(home.querySelector('svg')).color,
+ [r.left+1,r.right-1].every(x=>[r.top+1,r.bottom-1].every(y=>home.contains(document.elementFromPoint(x,y))))];})()`),
+			["50%", "none", true, "rgb(255, 255, 255)", true],
+		);
 		for (const width of ["", "299px", "298px", "280px", "245px", "0px"]) {
 			await browser.evaluate(
 				`document.querySelector('[data-coding-sidebar]').style.setProperty('--rail-width','${width}')`,

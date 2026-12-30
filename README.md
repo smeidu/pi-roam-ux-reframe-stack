@@ -35,9 +35,9 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 ### Sidebar
 
-[IA + Sidebar Usability 0.3.0 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
+[IA + Sidebar Usability 0.3.1 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
 
-**Desktop · Radius** — Keep **East coast walks** pinned while you fold **Projects** and **More**, or collapse the sidebar to an icon strip. Settings and the sidebar toggle are separate footer buttons on desktop browsers and Mac. On Mac, look for Home after the device selector in the title bar. Owners can open Plugins from Settings → This Pi.
+**Desktop · Radius** — Keep **East coast walks** pinned while you fold **Projects** and **More**, or collapse the sidebar to an icon strip. Settings and the sidebar toggle are separate footer buttons on desktop browsers and Mac. On Mac, look for the circular Home button after the device selector in the title bar. Owners can open Plugins from Settings → This Pi.
 
 [![Three sidebars under the Radius header: expanded, folded with only Pinned open, and compact with New, Search, Inbox, Settings and the sidebar toggle visible.](docs/screenshots/sidebar-desktop.webp?v=9)](docs/screenshots/sidebar-desktop.webp?raw=true&v=9)
 
@@ -74,7 +74,7 @@ Check the percentage **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radi
 ## Updates and removal
 
 - Tested with **Pi Roam 1.12.0** and its standard built-in plugins. Other plugins replacing the same UI components can conflict.
-- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.6.0` instead. The stack updates as one source, not automatically with each standalone repository.
+- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.6.1` instead. The stack updates as one source, not automatically with each standalone repository.
 - Turn individual plugins off in **Plugins** and apply. To remove all four, remove the stack source.
 
 ## How the stack is built

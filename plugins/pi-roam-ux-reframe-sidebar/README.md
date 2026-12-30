@@ -26,7 +26,7 @@ In Pi Roam, open **Plugins → Add plugin** as the Pi owner, paste the Git sourc
 git:github.com/smeidu/pi-roam-ux-reframe-sidebar@main
 ```
 
-To pin this release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-sidebar@v0.3.0`. Install only one source. Open the **Coding** app. To restore the original sidebar, disable this plugin and apply.
+To pin this release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-sidebar@v0.3.1`. Install only one source. Open the **Coding** app. To restore the original sidebar, disable this plugin and apply.
 
 ## Using the sidebar
 
@@ -36,7 +36,7 @@ To pin this release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-sideb
 - The layers button beside **Projects** cycles through Pi’s Things visibility options. Click the sidebar button beside **Settings** to collapse or expand.
 - On phones, open the drawer to find **Inbox** and **Settings** in the fixed bottom row, above the safe area. Each action has a 44×44px touch target. In Radius, the drawer shortcut opens Pi’s Inbox for the current session or workspace. The notification count stays in the phone menu. Only the list scrolls. In the shared Radius header, **Sidebar** and **Home** stay in place as the drawer slides and sections fold. The sidebar button has a 46×48px touch target in the standard 48px phone header. Outside Coding, it switches to Coding and opens the drawer. Without a shared header or enough space, Home sits at the top of the drawer.
 - On Mac and in desktop browsers, **Settings** and **Collapse sidebar** are separate buttons at the end of the footer. In compact mode they sit at the bottom of the icon column. The Pi mark starts 16px from the edge in expanded footers and stays centered in compact mode. The Radius header keeps its own Home and device controls.
-- In the Mac app, the plugin contributes **Home** at the start of Pi’s usable title bar, after the host controls. Pi may fold it into **⋯** if space is tight. The plugin skips the link when the host reports its own Home region.
+- In the Mac app, the plugin contributes **Home** at the start of Pi’s usable title bar, after the host controls. The white icon sits on a circular glass-style background, with a 36×36px click target. Pi may fold it into **⋯** if space is tight. The plugin skips the link when the host reports its own Home region.
 - With [UI Themes](https://github.com/smeidu/pi-roam-ux-reframe-themes) set to **smeidu’s choice**, the sidebar and phone drawer follow the theme’s warm ivory background (UI Themes 0.1.4 or later). Otherwise the sidebar follows Pi’s theme.
 
 ## Compatibility
