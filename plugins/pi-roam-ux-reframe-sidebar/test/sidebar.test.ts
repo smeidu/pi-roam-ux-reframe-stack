@@ -274,15 +274,17 @@ it("keeps the native Mac footer on one line at default and minimum widths", asyn
 		await browser.click("[data-coding-compact-top] [data-coding-rail-collapse]");
 		await browser.settled(`${bar} [data-coding-rail-collapse]`);
 		// A native Home region takes priority, including after a layout change.
-		const report = (sequence: number, home: boolean) =>
+		const report = (sequence: number, width: number, x = 294) =>
 			browser.evaluate(
-				`window.dispatchEvent(new CustomEvent("pi-host",{detail:{kind:"values",version:1,sequence:${sequence},values:{regions:${home ? '[{id:"home"}]' : "[]"}}}}))`,
+				`window.dispatchEvent(new CustomEvent("pi-host",{detail:{kind:"values",version:1,sequence:${sequence},values:{titlebarArea:{x:338,y:0,width:innerWidth-338,height:52},regions:[{id:"home",x:${x},y:8,width:${width},height:36}]}}}))`,
 			);
-		await report(2, true);
+		await report(2, 36);
 		await browser.wait(`!document.querySelector('[data-ia-mac-home]')`);
-		await report(1, false);
+		await report(1, 0);
 		assert.equal(await browser.evaluate(`!!document.querySelector('[data-ia-mac-home]')`), false);
-		await report(3, false);
+		await report(3, 0);
+		await browser.settled("[data-ia-mac-home]");
+		await report(4, 36, 338);
 		await browser.settled("[data-ia-mac-home]");
 		await browser.click("[data-ia-mac-home]");
 		await browser.wait(`location.pathname==="/"&&new URL(location.href).searchParams.get("app")==="pi.home.app"`);

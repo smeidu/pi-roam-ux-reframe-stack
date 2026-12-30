@@ -73,9 +73,27 @@ export default defineFacet((host, self) => {
 					)
 						return;
 					const regions = msg.values?.regions;
-					if (!Array.isArray(regions) || regions.length > 16) return;
+					const bar = msg.values?.titlebarArea;
+					if (!Array.isArray(regions) || regions.length > 16 || !bar) return;
 					last = msg.sequence;
-					hasHome.set(regions.some((r) => r?.id === "home" || r?.id === "pi-home"));
+					// A region name does not guarantee a visible control. Only defer to
+					// a real box in the reserved part of this row, not a placeholder
+					// or old coordinates inside Pi's usable title-bar span.
+					hasHome.set(
+						regions.some((r) => {
+							if (r?.id !== "home" && r?.id !== "pi-home") return false;
+							const { x, y, width, height } = r;
+							if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return false;
+							const right = x + width;
+							return (
+								x >= 0 &&
+								right <= window.innerWidth + 1 &&
+								y < bar.y + bar.height &&
+								y + height > bar.y &&
+								(right <= bar.x + 1 || x >= bar.x + bar.width - 1)
+							);
+						}),
+					);
 				}
 				window.addEventListener("pi-host", layout);
 				return layout;
