@@ -13,10 +13,9 @@ import type { SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, type ReactNode, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Assignee, Directory, inFlight, useDirectory } from "./assignment.tsx";
 import { Discussion } from "./brief.tsx";
-import { type Board, type BoardId, BoardRows, type Command, Plain, Seen, type Stage } from "./contract.ts";
+import { type Board, type BoardId, BoardRows, type Command, Seen, type Stage } from "./contract.ts";
 import { cardPreview, readBoard, type Snapshot, stageLabel, stageOf, type Task } from "./model.ts";
 import { Pins } from "./pins.tsx";
-import { Cover, Lake, Orbit } from "./scenes.tsx";
 import { Composer, TaskForm } from "./task-form.tsx";
 import { History, Review, Team, time } from "./team.tsx";
 import { Update } from "./update.tsx";
@@ -99,10 +98,6 @@ export function Work({
 	const [notes, draft] = useState<Record<string, string>>({});
 	const selection = useSelection(BoardRows, { workspace });
 	const row = selection.kind === "ready" ? selection.rows.find((r) => r.row === id) : undefined;
-	const personal = useHeld(MyMarks, {}, []);
-	const marks = personal.kind === "ready" ? personal.held : undefined;
-	const plain = row?.marks[Plain.name] === true;
-	const art = useAction(marks);
 	const marker = row?.marks[Seen.name];
 	const seen = typeof marker === "number" ? marker : 0;
 	function switchTo(next: typeof view) {
@@ -184,7 +179,6 @@ export function Work({
 				<ErrorLine text={deliveryError} />
 				{selected === "update" ? (
 					<Update
-						needs={needs.map(({ task, reason }) => ({ id: task.id, title: task.title, reason }))}
 						change={write ? change : undefined}
 						pending={action.pending}
 						workspace={workspace}
@@ -275,31 +269,28 @@ export function Work({
 	function briefing() {
 		return (
 			<>
-				<section className="ro-lake">
-					{!plain && <Lake />}
-					<div>
-						<small>Project briefing</small>
-						<h2>
-							{needs.length
-								? needs.length === 1
-									? "One thing needs you."
-									: `${["", "", "Two", "Three", "Four", "Five"][needs.length] ?? needs.length} things need you.`
-								: !tasks.length
-									? "A fresh start."
-									: write
-										? tasks.some((t) => t.stage !== "Done")
-											? "Ready when you are."
-											: "You’re caught up."
-										: "At a glance."}
-						</h2>
-						<p>
-							{!tasks.length
-								? write
-									? "Add a task or share a team update."
-									: "No tasks yet."
-								: `${underway.length} in progress · ${tasks.filter((t) => stageOf(t) === "To do").length} to do · ${rooms.length} session${rooms.length === 1 ? "" : "s"}`}
-						</p>
-					</div>
+				<section className="ro-brief-heading">
+					<small>Project briefing</small>
+					<h2>
+						{needs.length
+							? needs.length === 1
+								? "One thing needs you."
+								: `${["", "", "Two", "Three", "Four", "Five"][needs.length] ?? needs.length} things need you.`
+							: !tasks.length
+								? "A fresh start."
+								: write
+									? tasks.some((t) => t.stage !== "Done")
+										? "Ready when you are."
+										: "You’re caught up."
+									: "At a glance."}
+					</h2>
+					<p>
+						{!tasks.length
+							? write
+								? "Add a task or share a team update."
+								: "No tasks yet."
+							: `${underway.length} in progress · ${tasks.filter((t) => stageOf(t) === "To do").length} to do · ${rooms.length} session${rooms.length === 1 ? "" : "s"}`}
+					</p>
 				</section>
 				<div className="ro-home">
 					<section>
@@ -573,15 +564,6 @@ export function Work({
 														open(t.id);
 													}}
 												>
-													{!list && !plain && stage !== "Done" && (
-														<Cover
-															kind={
-																t.review
-																	? "question"
-																	: (t.brief?.answer?.kind ?? (stage === "To do" ? "plan" : "work"))
-															}
-														/>
-													)}
 													<strong>{t.title}</strong>
 													{preview && !list && <small className="ro-description">{preview}</small>}
 													{status && (
@@ -677,11 +659,10 @@ export function Work({
 	}
 	return (
 		<Directory.Provider value={directory}>
-			<div data-ro-work={id} data-plain={plain ? "" : undefined} ref={top}>
+			<div data-ro-work={id} ref={top}>
 				{active ? (
 					<>
-						<section className="ro-sky">
-							{!plain && <Orbit />}
+						<section className="ro-focus-heading">
 							<div>
 								<small>Focus · {needs.length} pending</small>
 								<h3>One at a time.</h3>
@@ -832,23 +813,7 @@ export function Work({
 						</details>
 					)}
 					<Catchup board={board} id={id} me={me} workspace={workspace} />
-					<ErrorLine text={art.error} />
 					<div className="ro-row ro-footer">
-						{marks && row && (
-							<button
-								type="button"
-								className="ro-link"
-								data-ro-art=""
-								disabled={art.pending}
-								onClick={() =>
-									art.run((ctx) =>
-										marks.plain.set({ workspace, row: id, mark: Plain.name, value: !plain }, ctx),
-									)
-								}
-							>
-								{plain ? "Show illustrations" : "Hide illustrations"}
-							</button>
-						)}
 						<a
 							className="ro-end"
 							data-ro-settings=""

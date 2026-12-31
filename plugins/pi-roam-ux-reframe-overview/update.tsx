@@ -7,7 +7,6 @@ import { time } from "./team.tsx";
 import type { Change } from "./work.tsx";
 
 export function Update({
-	needs,
 	change,
 	pending,
 	workspace,
@@ -16,74 +15,66 @@ export function Update({
 	open,
 }: {
 	board: Snapshot;
-	needs: { id: string; title: string; reason: string }[];
 	change?: Change;
 	pending: boolean;
 	workspace: WorkspaceId;
 	seen: number;
 	open: (id: string) => void;
 }) {
-	const [period, setPeriod] = useState<Period>("week");
+	const [period, setPeriod] = useState<Period>("day");
 	const [now] = useState(Date.now);
 	const [draft, edit] = useState<{ revision: number; text: string }>();
 
-	const { data, partial, from, rows } = updates(board, seen, period, now);
-
+	const since = seen > 0 ? board.activity[board.revision - seen]?.at : undefined;
+	const range = period === "seen" && since === undefined ? "day" : period;
+	const { data, partial, from, rows } = updates(board, seen, range, now);
 	return (
 		<section className="ro-update">
-			<div className="ro-row">
-				<h2>Update me</h2>
+			<h2>Update me</h2>
+			<label>
+				Time range
 				<select
-					aria-label="Activity period"
-					value={period}
+					aria-label="Time range"
+					value={range}
 					disabled={!!draft}
 					onChange={(e) => setPeriod(e.target.value as Period)}
 				>
-					{seen > 0 && <option value="seen">Since board marker</option>}
+					{since !== undefined && <option value="seen">Since {time(since)}</option>}
 					<option value="day">Last 24 hours</option>
 					<option value="week">Last 7 days</option>
+					<option value="month">Last 30 days</option>
 					<option value="all">All available history</option>
 				</select>
-			</div>
-			<small>
-				{from === 0 ? "All available history" : from ? `From ${time(from)}` : `After revision ${seen}`} · through{" "}
-				{time(Math.max(now, board.activity[0]?.at ?? 0))} · {rows.length} board change{rows.length === 1 ? "" : "s"}
-			</small>
-			{partial && <p>Earlier board changes may be missing. Only the last 40 are kept.</p>}
-			{needs.length > 0 && (
-				<div className="ro-row ro-next">
-					<strong>Up next · {needs.length} pending</strong>
-					<button type="button" className="ro-link" onClick={() => open(needs[0]?.id ?? "")}>
-						{needs[0]?.reason} · {needs[0]?.title} →
-					</button>
+			</label>
+			<ProjectBrief workspace={workspace} data={data} from={from ?? now} />
+			{(rows.length > 0 || draft) && (
+				<div className="ro-row">
+					<h3>Board activity{rows.length ? ` · ${rows.length}` : ""}</h3>
+					{change && (data.length > 0 || draft) && (
+						<button
+							type="button"
+							className="ro-end ro-link"
+							data-ro-draft=""
+							onClick={() =>
+								edit(
+									draft
+										? undefined
+										: {
+												revision: board.revision,
+												text: data
+													.slice(0, 3)
+													.map((d) => `${d.by}: ${d.event}`)
+													.join("\n"),
+											},
+								)
+							}
+						>
+							{draft ? "Discard draft" : "Draft team check-in"}
+						</button>
+					)}
 				</div>
 			)}
-			<ProjectBrief key={`${period}-${from}`} workspace={workspace} data={data} from={from} />
-			<div className="ro-row">
-				<h3>Board activity · No AI</h3>
-				{change && (data.length > 0 || draft) && (
-					<button
-						type="button"
-						className="ro-end ro-link"
-						data-ro-draft=""
-						onClick={() =>
-							edit(
-								draft
-									? undefined
-									: {
-											revision: board.revision,
-											text: data
-												.slice(0, 3)
-												.map((d) => `${d.by}: ${d.event}`)
-												.join("\n"),
-										},
-							)
-						}
-					>
-						{draft ? "Discard draft" : "Draft team check-in"}
-					</button>
-				)}
-			</div>
+			{partial && <small>Showing the latest 40 board changes.</small>}
 			{draft && change && (
 				<form
 					onSubmit={async (e) => {
@@ -117,7 +108,7 @@ export function Update({
 					</button>
 				</form>
 			)}
-			{!data.length && <p>No board changes in this period. Session replies are separate.</p>}
+
 			{data.map((d, i) => {
 				const ticket = board.tasks.find((t) => t.id === rows[i]?.task);
 				return (

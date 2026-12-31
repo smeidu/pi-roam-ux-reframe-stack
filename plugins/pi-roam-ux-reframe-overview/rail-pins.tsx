@@ -21,20 +21,21 @@ import { useState } from "react";
 import { OverviewView, PinnedProjects, SidebarPin } from "./contract.ts";
 import { projectHome } from "./hosting.tsx";
 
-// Four asymmetric panels, using the same stroke and 24-unit grid as the rail icons.
+// Keep the 12-unit Kanban drawing centered in the native 20-unit rail slot.
 export function OverviewIcon() {
 	return (
 		<svg
-			viewBox="0 0 24 24"
+			viewBox="0 0 20 20"
 			width="1em"
 			height="1em"
 			aria-hidden="true"
 			fill="none"
 			stroke="currentColor"
-			strokeWidth="1.8"
+			strokeWidth="1.4"
+			strokeLinecap="round"
 			strokeLinejoin="round"
 		>
-			<path d="M3 3h7v10H3zM14 3h7v5h-7zM3 17h7v4H3zM14 12h7v9h-7z" />
+			<path d="M5.5 4.5h9Q16 4.5 16 6v8q0 1.5-1.5 1.5h-9Q4 15.5 4 14V6q0-1.5 1.5-1.5ZM7 7.5v5M10 7.5V10M13 7.5v3.75" />
 		</svg>
 	);
 }

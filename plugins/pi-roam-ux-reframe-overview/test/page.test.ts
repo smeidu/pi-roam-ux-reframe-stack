@@ -171,15 +171,13 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 
 		await reveal(b, "[data-ro-view=home]");
 		await b.click("[data-ro-view=home]");
-		await b.settled(".ro-lake");
+		await b.settled(".ro-brief-heading");
 		await b.click("[data-ro-update]");
 		await b.settled(".ro-update");
-		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-generate]')`), false);
+		await b.settled("[data-ro-coverage]");
+		await b.click(".ro-evidence summary");
 		await b.click("[data-ro-board-only]");
-		await b.settled('[aria-label="Use model from"]');
-		await b.evaluate(
-			`(()=>{const s=document.querySelector('[aria-label="Use model from"]');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
-		);
+		await b.wait(`document.querySelector('[data-ro-coverage]')?.innerText.includes('Board only')`);
 		await b.settled("[data-ro-generate]");
 		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-summary]')`), false);
 		await reveal(b, "[data-ro-generate]");
@@ -187,16 +185,16 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.wait(`document.querySelector('.ro-update [role=alert], [data-ro-summary]')`);
 		assert.match(await b.text(".ro-update"), /Private simulated summary/);
 		await b.click("[data-ro-summary] button");
-		await b.settled('[data-ro-source="1"]');
-		await reveal(b, "[data-ro-reset]");
-		await b.click("[data-ro-reset]");
-		await b.click("[data-ro-scan]");
+		await b.settled('[data-ro-citation="1"]');
+		await b.click("[data-ro-back]");
+		await reveal(b, ".ro-evidence summary");
+		await b.click(".ro-evidence summary");
+		await b.click("[data-ro-board-only]");
 		await b.settled("[data-ro-coverage]");
-		assert.match(await b.text("[data-ro-coverage]"), /1 of 1 sessions checked/);
-		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-generate]')`), false);
+		assert.match(await b.text("[data-ro-coverage]"), /0 sessions included/);
 		await reveal(b, ".ro-detail > button");
 		await b.click(".ro-detail > button");
-		await b.settled(".ro-lake");
+		await b.settled(".ro-brief-heading");
 		const checkLayouts = async () => {
 			await b.settled("[data-ro-layout=kanban][aria-pressed=true]");
 			const mine = await b.box("[data-ro-mine]"),
@@ -456,7 +454,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.click("[data-ro-layout=list]");
 		await b.settled("[data-ro-layout=list][aria-pressed=true]");
 		await b.click("[data-ro-view=home]");
-		await b.settled(".ro-lake");
+		await b.settled(".ro-brief-heading");
 		assert(!(await b.evaluate(`!!document.querySelector('[data-ro-layout]')`)));
 		await b.click("[data-ro-view=board]");
 		await b.settled(".ro-list");
@@ -555,30 +553,34 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.settled(".ro-answer");
 		await b.settled(".ro-thread [data-ro-send]");
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "focus.png"));
-		await b.click(".ro-sky button");
+		await b.click(".ro-focus-heading button");
 		await b.wait(`!document.querySelector('.ro-answer')`);
 		await b.click(".ro-detail > button");
 		await b.settled(".ro-call");
 		await b.click("[data-ro-update]");
 		await b.settled(".ro-update");
-		await b.click("[data-ro-scan]");
+
 		await b.settled("[data-ro-coverage]");
+		await b.wait(`document.querySelector('[aria-label="Model"] option:nth-child(2)')?.text.includes('faux-1')`);
 		await b.evaluate(
-			`(()=>{const s=document.querySelector('[aria-label="Use model from"]');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+			`(()=>{const s=document.querySelector('[aria-label="Model"]');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
 		);
-		assert.match(await b.text(".ro-next"), /Proofread/);
-		assert.match(await b.text("[data-ro-coverage]"), /1 with replies included/);
+		assert.doesNotMatch(await b.text(".ro-update"), /Up next|marker|Choose a session/i);
+		assert.match(await b.text("[data-ro-coverage]"), /1 session included/);
 		await b.click(".ro-evidence summary");
 		await reveal(b, ".ro-evidence input[type=checkbox]");
 		assert.equal(await b.evaluate(`document.querySelector('.ro-evidence input[type=checkbox]').checked`), true);
 		await b.click(".ro-evidence input[type=checkbox]");
-		await b.wait(`!document.querySelector('[data-ro-generate]')`);
+		await b.wait(`document.querySelector('[data-ro-coverage]')?.innerText.includes("0 sessions included")`);
 		await b.click(".ro-evidence input[type=checkbox]");
 		await b.click(".ro-evidence summary");
 		await reveal(b, "[data-ro-generate]");
 		await b.click("[data-ro-generate]");
 		await reveal(b, "[data-ro-summary]");
 		assert.match(await b.text("[data-ro-summary]"), /only cited board events/);
+		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-draft]').getClientRects().length`), false);
+		await reveal(b, "[data-ro-back]");
+		await b.click("[data-ro-back]");
 		await reveal(b, "[data-ro-draft]");
 		await b.click("[data-ro-draft]");
 		await reveal(b, "[name=boardDigest]");
@@ -625,25 +627,27 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			await b.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
 			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "briefing.png"));
 			await b.size(PHONE);
-			await b.settled(".ro-lake");
+			await b.settled(".ro-brief-heading");
 			await b.wait(`document.querySelectorAll('.ro-call').length===2`);
 			await b.settled(".ro-call[data-topic=draft]");
 			await checkActions(true);
 			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "briefing-phone.png"));
 			await b.click(".ro-call[data-topic=draft]");
 			await b.settled(".ro-answer");
-			await b.settled(".ro-sky button");
+			await b.settled(".ro-focus-heading button");
+			assert.equal(await b.evaluate(`!!document.querySelector(".ro-focus-heading svg")`), false);
 			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "focus-phone.png"));
-			await b.click(".ro-sky button");
+			await b.click(".ro-focus-heading button");
 			await b.settled(".ro-review");
 			await b.click(".ro-detail > button");
-			await b.settled(".ro-lake");
+			await b.settled(".ro-brief-heading");
 			await b.size({ ...DESKTOP, height: 1080 });
 		}
 		await reveal(b, "[data-ro-view=board]");
 		await b.click("[data-ro-view=board]");
 		await b.settled(".ro-board");
 		await checkLayouts();
+		assert.equal(await b.evaluate(`!!document.querySelector(".ro-task .ro-cover, [data-ro-art]")`), false);
 		await checkActions(true);
 		if (process.env.OVERVIEW_SHOTS) {
 			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "board.png"));
@@ -677,7 +681,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			chatTab = await b.box(`${band} [data-pane-tab][data-active]`);
 			chatAdd = await b.box(`${band} [data-coding-add]`);
 			await page.open(path);
-			await b.settled(".ro-lake");
+			await b.settled(".ro-brief-heading");
 			await b.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
 			if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "briefing-ember.png"));
 			await reveal(b, "[data-ro-view=board]");
@@ -799,14 +803,10 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await reveal(b, ".ro-history summary");
 		await b.click(".ro-history summary");
 		assert.match(await b.text(".ro-history"), /Hold publication/);
-		await reveal(b, "[data-ro-art]");
-		await b.click("[data-ro-art]");
-		await b.wait(`!document.querySelector('.ro-cover')&&document.querySelector('[data-plain]')`);
+		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-art], .ro-cover')`), false);
 		await b.reload();
-		await b.wait(`document.querySelector('[data-plain]')&&!document.querySelector('.ro-lake svg')`);
-		await reveal(b, "[data-ro-art]");
-		await b.click("[data-ro-art]");
-		await b.wait(`!!document.querySelector('.ro-lake svg')`);
+		await b.settled(".ro-brief-heading");
+		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-art], .ro-brief-heading svg')`), false);
 		const other = await store.make(
 			{ workspace: project, kind: Board.name, name: "Research tasks", input: {}, by },
 			ctx,
@@ -1507,6 +1507,16 @@ it("pins a personal Overview in the sidebar with and without session pins", asyn
 		await b.wait(`!document.querySelector('${action}')`);
 		const heading = sidebar ? "[data-ia-group=pinned]" : ".ro-pinned-label";
 		await b.settled(heading);
+		const checkIcon = async (target: string, minHeight: number) => {
+			const slot = await b.box(`${target} svg`),
+				glyph = await b.box(`${target} svg path`);
+			assert.equal(slot.width, 20);
+			assert.equal(glyph.width, 12);
+			assert.equal(glyph.x + glyph.width / 2, slot.x + slot.width / 2);
+			assert((await b.box(target)).height >= minHeight);
+		};
+		await checkIcon(link, 32);
+		await checkIcon(`${shortcut} a`, 32);
 		await shot("sidebar-alone");
 		assert.match(await b.text(shortcut), /Field guide/);
 		const other = await person(server, { name: "Another reader", in: [store.pi] }, ctx);
@@ -1581,6 +1591,7 @@ it("pins a personal Overview in the sidebar with and without session pins", asyn
 		await b.settled(`[data-coding-drawer] ${shortcut} a`);
 		await b.settled(`[data-coding-drawer] ${shortcut} [data-ro-more]`);
 		await b.wait(`!document.querySelector("[data-coding-drawer-kept]")?.getAnimations().length`);
+		await checkIcon(`[data-coding-drawer] ${shortcut} a`, 40);
 		await shot("drawer");
 		await b.click(`${shortcut} [data-ro-more]`);
 		await b.settled(action);
@@ -1633,10 +1644,6 @@ it("briefs across project sessions with no board, checks coverage and opens the 
 	try {
 		const store = await thingsStore(server.host, ctx);
 		const by = { kind: "plugin" as const, plugin: ids.plugin("test.maker") };
-		const project = await store.makeWorkspace(
-			{ workspace: store.pi, kind: Project.name, name: "Field guide", input: { folder: dir }, by },
-			ctx,
-		);
 		const summary = JSON.stringify([
 			{
 				section: "outcomes",
@@ -1655,6 +1662,21 @@ it("briefs across project sessions with no board, checks coverage and opens the 
 				text: "The bridge is closed. Choose a detour before publishing the route.",
 			},
 		]);
+		const sharedProvider = await testModelProvider(
+			server,
+			{ workspace: store.pi, by: page.as, name: "Demo Briefings", script: [summary] },
+			ctx,
+		);
+		const project = await store.makeWorkspace(
+			{
+				workspace: store.pi,
+				kind: Project.name,
+				name: "Field guide",
+				input: { folder: dir, model: { provider: sharedProvider, model: ids.model("faux-1"), thinking: "off" } },
+				by,
+			},
+			ctx,
+		);
 		for (const [name, answer] of [
 			["Briefings", summary],
 			["Mapping", "The riverside route is mapped."],
@@ -1663,11 +1685,15 @@ it("briefs across project sessions with no board, checks coverage and opens the 
 			["Access", "The bridge is closed. Which detour should we publish?"],
 			["Outside", "NOT PART OF THIS PROJECT"],
 		] as const) {
-			const provider = await testModelProvider(
-				server,
-				{ workspace: store.pi, by: page.as, name: `Demo ${name}`, script: [answer] },
-				ctx,
-			);
+			const provider =
+				name === "Briefings"
+					? sharedProvider
+					: await testModelProvider(
+							server,
+							{ workspace: store.pi, by: page.as, name: `Demo ${name}`, script: [answer] },
+							ctx,
+						);
+
 			const workspace = await store.makeWorkspace(
 				{
 					workspace: name === "Outside" ? store.pi : project,
@@ -1700,21 +1726,21 @@ it("briefs across project sessions with no board, checks coverage and opens the 
 		await page.open(`/w/${store.pi}/${project}?app=pi.coding.app`);
 		await reveal(b, "[data-ro-update]");
 		await b.click("[data-ro-update]");
-		await b.settled("[data-ro-scan]");
-		assert.match(await b.text("[data-ro-scan]"), /5 project sessions/);
-		await b.click("[data-ro-scan]");
-		await b.wait(
-			`!!document.querySelector('[data-ro-coverage]')||document.querySelector('.ro-ai')?.innerText.includes('changed')`,
+		await b.settled("[data-ro-generate]:enabled");
+		await b.wait(`document.querySelectorAll('[aria-label="Model"] option').length===6`);
+		assert.equal(await b.evaluate(`document.querySelector('[aria-label="Time range"]').value`), "day");
+		assert.equal(
+			await b.evaluate(`document.querySelector('[aria-label="Model"]').selectedOptions[0].text`),
+			"Demo Briefings · faux-1 (default)",
 		);
-		assert(!(await b.text(".ro-ai")).includes("changed"));
-		await reveal(b, "[data-ro-coverage]");
-		assert.match(await b.text("[data-ro-coverage]"), /5 of 5 sessions checked/);
-		assert.match(await b.text("[data-ro-coverage]"), /4 with replies included/);
-		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-generate]')`), false);
-		await b.evaluate(
-			`(()=>{const s=document.querySelector('[aria-label="Use model from"]');s.selectedIndex=[...s.options].findIndex(x=>x.text.includes('Briefings'));s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+		assert.equal(await b.text("[data-ro-generate]"), "Create report");
+		assert.equal(await b.evaluate(`document.querySelector('.ro-evidence').open`), false);
+		assert.match(await b.text("[data-ro-coverage]"), /4 sessions included/);
+		assert.match(
+			await b.evaluate<string>(`document.querySelector('.ro-evidence').textContent`),
+			/5 of 5 sessions checked/,
 		);
-		await reveal(b, "[data-ro-generate]");
+		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "update-phone.png"));
 		assert(!(await b.evaluate(`!!document.querySelector('[data-ro-summary]')`)));
 		assert.equal(
 			await b.evaluate(
@@ -1723,13 +1749,20 @@ it("briefs across project sessions with no board, checks coverage and opens the 
 			false,
 		);
 		if (process.env.OVERVIEW_SHOTS) {
-			await b.evaluate(`document.querySelector('.ro-overview').scrollTop=0`);
+			await b.evaluate(`document.querySelector('.ro-evidence').open=true`);
 			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "sources-phone.png"));
+			await b.evaluate(`document.querySelector('.ro-evidence').open=false`);
 		}
 		await reveal(b, "[data-ro-generate]");
 		await b.click("[data-ro-generate]");
 		await b.settled("[data-ro-summary]");
 		assert.match(await b.text("[data-ro-summary]"), /bridge is closed/);
+		assert.equal(
+			await b.evaluate(
+				`Array.from(document.querySelectorAll('.ro-update select,[data-ro-generate],.ro-terms,.ro-evidence,.ro-usage')).some(e=>e.getClientRects().length>0)`,
+			),
+			false,
+		);
 		assert.equal(await b.evaluate(`document.querySelectorAll('[data-ro-summary] button').length`), 4);
 		assert(
 			await b.evaluate(
@@ -1737,16 +1770,56 @@ it("briefs across project sessions with no board, checks coverage and opens the 
 			),
 		);
 		if (process.env.OVERVIEW_SHOTS) {
-			await b.evaluate(`document.querySelector('[data-ro-summary]').scrollIntoView({block:'center'})`);
 			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "summary-phone.png"));
 		}
 		await b.click("[data-ro-summary] button");
-		await b.wait(`document.activeElement?.dataset.roSource==='1'`);
-		assert.match(await b.text('.ro-evidence [data-ro-source="1"]'), /riverside/);
+		await b.settled('[data-ro-citation="1"] a');
+		assert.match(await b.text('[data-ro-citation="1"]'), /riverside/);
+		await b.click("[data-ro-back]");
+		await b.settled("[data-ro-generate]:enabled");
+		assert.equal(
+			await b.evaluate(`document.querySelector('[aria-label="Model"]').selectedOptions[0].text`),
+			"Demo Briefings · faux-1 (default)",
+		);
+		assert.equal(await b.evaluate(`document.querySelector('[aria-label="Time range"]').value`), "day");
+		await b.click(".ro-evidence summary");
 		await reveal(b, ".ro-evidence input");
 		await b.click(".ro-evidence input");
 		await b.wait(`!document.querySelector('[data-ro-summary]')`);
-		assert.match(await b.text("[data-ro-coverage]"), /1 excluded/);
+		assert.match(await b.text(".ro-ai"), /1 excluded/);
+		await b.evaluate(
+			`(()=>{const s=document.querySelector('[aria-label="Time range"]');s.value='month';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+		);
+		await b.settled("[data-ro-coverage]");
+		assert.match(await b.text("[data-ro-coverage]"), /3 sessions included/);
+		await b.click(".ro-evidence summary");
+		await reveal(b, ".ro-evidence input:not(:checked)");
+		await b.click(".ro-evidence input:not(:checked)");
+		await b.wait(`document.querySelector('[data-ro-coverage]')?.innerText.includes('4 sessions included')`);
+		// A second session using the same model adds a usage destination, not another model.
+		assert(sharedProvider);
+
+		await store.makeWorkspace(
+			{
+				workspace: project,
+				kind: SessionWorkspace.name,
+				name: "Reporting",
+				input: { model: { provider: sharedProvider, model: ids.model("faux-1"), thinking: "off" } },
+				by,
+			},
+			ctx,
+		);
+		await b.wait(`document.querySelector('.ro-evidence')?.textContent.includes('6 of 6 sessions checked')`);
+		await reveal(b, ".ro-usage summary");
+		await b.click(".ro-usage summary");
+		await b.wait(`document.querySelectorAll('[aria-label="Usage session"] option').length===2`);
+		await b.evaluate(
+			`(()=>{const s=document.querySelector('[aria-label="Usage session"]');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+		);
+		await b.wait(`document.querySelector('.ro-terms')?.innerText.includes('Usage recorded in Reporting')`);
+		assert.match(await b.text("[data-ro-coverage]"), /4 sessions included/);
+		assert.equal(await b.evaluate(`document.querySelectorAll('[aria-label="Model"] option').length`), 6);
+		assert(!(await b.evaluate(`!!document.querySelector('[data-ro-summary]')`)));
 		assert.deepEqual(b.errors, []);
 	} finally {
 		await page.close(ctx);

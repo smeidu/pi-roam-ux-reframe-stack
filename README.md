@@ -15,7 +15,7 @@ Four plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed 
 2. Review **IA + Sidebar Usability**, **UI Themes**, **Overview** and **Usage**, then install and apply. Plugins can access your Pi’s data. Only install sources you trust.
 3. Open **Coding** for the sidebar and click a project name for Overview. In **Your settings → Preferences → Appearance**, turn on **UX-reframe · UI Themes** and, if wanted, **UX-reframe · Usage**. Both switches start off. Usage is for Pi owners only.
 
-**Updating an existing stack?** Check for updates in **Plugins**, review the changes and apply them to the existing source. [What’s new in v0.8.0](https://github.com/smeidu/pi-roam-ux-reframe-stack/releases/tag/v0.8.0)
+**Updating an existing stack?** Check for updates in **Plugins**, review the changes and apply them to the existing source. [What’s new in v0.9.0](https://github.com/smeidu/pi-roam-ux-reframe-stack/releases/tag/v0.9.0)
 
 **Already installed one of these separately?** Don’t add a second copy of the same plugin. Keep your individual sources, or remove those sources in Plugins before installing the stack. Pi retains plugin data when a source is removed. The stack uses the same plugin IDs. On a shared Pi, check with teammates before switching.
 
@@ -37,13 +37,13 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 [IA + Sidebar Usability 0.3.4 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-sidebar#install)
 
-**Desktop · Radius** — Pin a project’s Overview alongside a session. Here, **Island field guide** and **East coast walks** stay visible when you fold **Projects** and **More**. Collapse the sidebar to an icon strip for more room.
+**Desktop · Radius** — Look for the small Kanban icon beside **Overview**. Pin it alongside a session. Here, **Island field guide** and **East coast walks** stay visible when you fold **Projects** and **More**. Collapse the sidebar to an icon strip for more room.
 
-[![Expanded, folded and compact Radius sidebars. The folded view keeps both the project Overview and the session pinned. Settings and the expand button sit at the bottom of the compact strip.](docs/screenshots/sidebar-desktop.webp?v=070)](docs/screenshots/sidebar-desktop.webp?raw=true&v=070)
+[![Expanded, folded and compact Radius sidebars. The folded view keeps both the project Overview and the session pinned. Settings and the expand button sit at the bottom of the compact strip.](docs/screenshots/sidebar-desktop.webp?v=090)](docs/screenshots/sidebar-desktop.webp?raw=true&v=090)
 
 **Mobile · Radius** — Open the drawer from the top left. Home stays in the header, while New, Search, Inbox and Settings stay at the bottom as you scroll. The notification count stays in the phone menu.
 
-[![The same chat with the drawer closed and open. The Radius header stays in place above the pinned project, pinned session, folders and quick actions.](docs/screenshots/sidebar-mobile.webp?v=070)](docs/screenshots/sidebar-mobile.webp?raw=true&v=070)
+[![The same chat with the drawer closed and open. The Radius header stays in place above the pinned project, pinned session, folders and quick actions.](docs/screenshots/sidebar-mobile.webp?v=090)](docs/screenshots/sidebar-mobile.webp?raw=true&v=090)
 
 **Mac app** — The circular Home button sits after the device selector, separate from the native Pi logo. On narrow windows, look in **⋯**. In a standalone desktop browser, Home sits in the sidebar footer instead.
 
@@ -51,39 +51,41 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 [0.1.26 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-themes#install)
 
-Compare **opinionated Elanor**’s teal Send button, **E-ink style**’s Allo type and grayscale meters, the warm paper background in **smeidu’s choice**, and **Pineapple**’s pixel-art coast. Your choice follows your sign-in on this Pi without changing anyone else’s view.
+Compare **opinionated Elanor**’s teal Send button, **E-ink style**’s Allo type and monochrome controls, the warm paper background in **smeidu’s choice**, and **Pineapple**’s pixel-art coast. Your choice follows your sign-in on this Pi without changing anyone else’s view.
 
-<a href="docs/screenshots/ui-themes-motion.webp?raw=true&v=070"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-themes/4753df1ffc15a34fed5a3965f7d23306967947f0/docs/ui-themes-motion.webp"><img src="docs/screenshots/ui-themes.webp?v=070" alt="The same coastal walk conversation and sample Usage meters in all four themes. A miniature pineapple beside the fourth label previews Pi’s working indicator."></picture></a>
+<a href="docs/screenshots/ui-themes-motion.webp?raw=true&v=090"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/v0.9.0/docs/screenshots/ui-themes-motion.webp"><img src="docs/screenshots/ui-themes.webp?v=090" alt="The same coastal walk conversation and sample Usage meters in all four themes. A miniature pineapple beside the fourth label previews Pi’s working indicator."></picture></a>
 
 **E-ink on Radius** — The charcoal machine header extends to the sidebar divider. A white active tab stands out against the graphite bar above the conversation.
 
-[![E-ink in a hosted browser, with a charcoal Studio Mac header, a graphite tab bar and a white Chat tab.](docs/screenshots/eink-header.webp)](docs/screenshots/eink-header.webp?raw=true)
+[![E-ink in a hosted browser, with a charcoal Studio Mac header, a graphite tab bar and a white Chat tab.](docs/screenshots/eink-header.webp?v=090)](docs/screenshots/eink-header.webp?raw=true&v=090)
 
 [Desktop and phone previews](plugins/pi-roam-ux-reframe-themes/README.md) · [New Chat in smeidu’s choice](plugins/pi-roam-ux-reframe-themes/docs/smeidu-new-chat.webp?raw=true)
 
 ### Overview
 
-[0.9.0 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
+[0.10.1 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
 
 Open a project in Coding. **Briefing** shows review requests, agent drafts and team check-ins without calling a model. Switch to **Board** for Kanban or List View, or open a ticket in **Focus** to review it. Marking a draft reviewed doesn’t complete the ticket.
 
-[![Field guide on desktop and phone. Pinned apps and files sit above Briefing, where a teammate’s review request and an agent draft need attention.](docs/screenshots/overview.webp?v=080)](docs/screenshots/overview.webp?raw=true&v=080)
+[![Field guide on desktop and phone. Pinned apps and files sit above Briefing, where a teammate’s review request and an agent draft need attention.](docs/screenshots/overview.webp?v=090)](docs/screenshots/overview.webp?raw=true&v=090)
 
 [Kanban board](plugins/pi-roam-ux-reframe-overview/docs/board.png?raw=true) · [List on phone](plugins/pi-roam-ux-reframe-overview/docs/list-phone.png?raw=true) · [Focus](plugins/pi-roam-ux-reframe-overview/docs/focus.png?raw=true) · [Tasks, assignments and reviews](plugins/pi-roam-ux-reframe-overview/README.md#use-it)
 
-**Update me** lets you review recent project activity, even without a shared board. It defaults to the last seven days. Inspect the sources and exclude sessions before choosing **Generate private briefing**. Only that step sends the selected session names, reply excerpts and board events to your chosen model provider. Charges may apply. Check the citations against the original material.
+**Update me** opens with the last 24 hours and your project’s default model if you have permission to use it. No shared board is required. Expand **Sources** to review excerpts from sessions you can read, exclude sessions or choose board activity only. Opening the form can start session workers but doesn’t call a model.
 
-[Review sources](plugins/pi-roam-ux-reframe-overview/docs/sources-phone.png?raw=true) · [Example briefing](plugins/pi-roam-ux-reframe-overview/docs/summary-phone.png?raw=true) · [Permissions, sampling and costs](plugins/pi-roam-ux-reframe-overview/README.md#update-me)
+Only **Create report** sends the selected session names, reply excerpts, timestamps and board events to the model provider. Charges may apply. The private report replaces the form and isn’t posted to chat or the board. Expand citations to check the evidence. **← Update me** returns to the same settings without another model call.
+
+[Update me on phone](plugins/pi-roam-ux-reframe-overview/docs/update-phone.png?raw=true) · [Review sources](plugins/pi-roam-ux-reframe-overview/docs/sources-phone.png?raw=true) · [Example briefing](plugins/pi-roam-ux-reframe-overview/docs/summary-phone.png?raw=true) · [Permissions, sampling and costs](plugins/pi-roam-ux-reframe-overview/README.md#update-me)
 
 **Personal and shared pins:** Choose **⋯ → Pin to sidebar** on a project’s Overview row for a personal shortcut. On a shared board, editors can pin up to 12 mini apps, Markdown documents, canvases or project files. Pins don’t grant access. Board readers can see the relative paths of pinned files.
 
 ### Usage
 
-[0.4.0 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-usage#install)
+[0.4.1 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-usage#install)
 
-Check the percentage **used** for Claude Pro/Max, OpenAI Codex, xAI Grok or Radius. OpenRouter keeps the thread cost visible alongside your spending limit and available balance when authorized. Hover, focus or tap a meter for details.
+Thin bars in the thread footer show how much of your Claude Pro/Max, OpenAI Codex, xAI Grok or Radius allowance you’ve **used**. Hover, focus or tap a meter for exact percentages and local reset times. OpenRouter keeps the thread cost visible alongside your spending limit and available balance when authorized.
 
-[![Sample readings: Codex has used 36% of its five-hour allowance and 68% for the week. OpenRouter has used 30% of its spending limit and has $43 left. Radius shows 42% used on Home.](docs/screenshots/usage.webp?v=070)](docs/screenshots/usage.webp?raw=true&v=070)
+[![Sample readings: Codex has used 36% of its five-hour allowance and 68% for the week. OpenRouter has used 30% of its spending limit and has $43 left. Radius shows 42% used on Home.](docs/screenshots/usage.webp?v=090)](docs/screenshots/usage.webp?raw=true&v=090)
 
 Threads share a reading per account. If refreshes fail, the last reading can stay visible for up to three hours, but never past its reset. Older readings show a timestamp in the details. Without a usable reading, the meter stays blank rather than showing zero.
 
@@ -92,7 +94,7 @@ Threads share a reading per account. If refreshes fail, the last reading can sta
 ## Updates and removal
 
 - Tested with **Pi Roam 1.12.0** and its standard built-in plugins. Other plugins replacing the same UI components can conflict.
-- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.8.0` instead. The stack updates as one source, not automatically with each standalone repository.
+- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.9.0` instead. The stack updates as one source, not automatically with each standalone repository.
 - Turn individual plugins off in **Plugins** and apply. To remove all four, remove the stack source.
 
 ## How the stack is built

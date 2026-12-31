@@ -1,3 +1,26 @@
+## [0.10.1]
+
+- **Create report** now replaces the setup form with the results. Expand citations in place, or use **← Update me** to return to the same time range, model and source selection without another model call.
+
+## [0.10.0]
+
+- **Update me** now opens on one screen with **Time range**, **Model** and **Create report**. The last 24 hours and the project’s available default model are preselected. Choose 7 days, 30 days, all available history or a known board timestamp instead.
+- Opening the form prepares accessible project sources without calling a model. Expand **Sources** to check excerpts, exclude sessions or use board activity only. Only **Create report** sends the selected material to the provider. Charges may apply. The private report appears inline with citations, not in chat.
+
+## [0.9.3]
+
+- Overview now uses a compact Kanban icon in project rows and pinned shortcuts. The 12 px drawing sits inside the existing icon slot, keeping labels and click targets in place on desktop and phone.
+
+## [0.9.2]
+
+- Removed the decorative banners from Briefing and Focus, the Kanban card covers and the Show/Hide illustrations control. Headings and cards now use the available space for project details on desktop and phone.
+
+## [0.9.1]
+
+- **Update me** keeps the time picker simple. The optional **Since** choice shows a real date and time. Pending tasks stay on Briefing and Board, not in the update form.
+- Choose **Model for all included sessions** by provider and model name. The model summarizes the selected project sources together; choosing it never limits the summary to a single session.
+- A model used by multiple sessions appears once. You can change where usage is recorded without changing the source selection. No extra access is granted and no model call is made until **Generate private briefing**.
+
 ## [0.9.0]
 
 - **Update me** can now review completed assistant replies across the project, even without a shared board. It defaults to the last seven days. The model session selects the provider, not the scope of work.

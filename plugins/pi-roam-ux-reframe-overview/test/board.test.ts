@@ -491,6 +491,8 @@ it("keeps periods explicit, caps sources and rejects malformed or uncited replie
 	assert.equal(recent.data.length, 1);
 	assert.equal(recent.data[0]?.excerpt, "Watch for rain");
 	assert.equal(updates(board, 0, "day", 86400099).data.length, 0);
+	assert.equal(updates(board, 0, "month", 29 * 86400000).data.length, 2);
+	assert.equal(updates(board, 0, "month", 31 * 86400000).data.length, 0);
 	const week = updates(board, 0, "week", 86400099);
 	assert.equal(week.data.length, 2);
 	assert.doesNotMatch(JSON.stringify(week.data), /PRIVATE|FULL|secret/);

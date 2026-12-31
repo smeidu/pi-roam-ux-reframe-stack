@@ -211,14 +211,7 @@ function Dashboard({ create, ...view }: Props & { create: boolean }) {
 				<button type="button" className="ro-link" onClick={() => show(false)}>
 					← Overview
 				</button>
-				<Update
-					workspace={workspace}
-					board={empty()}
-					needs={[]}
-					pending={false}
-					seen={0}
-					open={() => show(false)}
-				/>
+				<Update workspace={workspace} board={empty()} pending={false} seen={0} open={() => show(false)} />
 			</div>
 		);
 	return (

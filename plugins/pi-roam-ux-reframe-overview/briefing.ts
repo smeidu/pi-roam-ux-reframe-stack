@@ -1,9 +1,9 @@
 import { digestLimit, type EvidencePage } from "./contract.ts";
 import type { Snapshot } from "./model.ts";
-export type Period = "seen" | "day" | "week" | "all";
+export type Period = "seen" | "day" | "week" | "month" | "all";
 export function updates(board: Snapshot, seen: number, period: Period, now: number) {
 	const marker = period === "seen" && seen > 0 ? seen : 0;
-	const cutoff = period === "all" ? 0 : now - (period === "week" ? 7 : 1) * 86400000;
+	const cutoff = period === "all" ? 0 : now - (period === "month" ? 30 : period === "week" ? 7 : 1) * 86400000;
 	const rows = board.activity.filter((a, i) => (marker ? board.revision - i > marker : a.at >= cutoff));
 	const partial =
 		board.revision > board.activity.length &&

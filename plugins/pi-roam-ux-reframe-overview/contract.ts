@@ -145,7 +145,6 @@ export type BoardId = IdOf<typeof Board>;
 export const BoardId = str<BoardId>();
 export const replyTool = agentTool(Board.name, "reply");
 // A personal watermark; it never changes the shared board or a session read mark.
-export const Plain = overview.mark("plain", bool(), false);
 export const Seen = overview.mark("seen", int({ min: 0 }), 0, { rises: true });
 export const BoardRows = overview.selection("boards", {
 	kinds: [Board],

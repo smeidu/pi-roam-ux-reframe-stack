@@ -27,7 +27,7 @@ In **Plugins → Add plugin**, enter this Git source, review it and apply the ch
 git:github.com/smeidu/pi-roam-ux-reframe-overview@main
 ```
 
-A Pi owner installs plugins. The `main` branch lets Pi Roam check for updates. Approve an available update in **Plugins**. For a fixed release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-overview@v0.9.0`. Tested with Pi Roam **1.12.0** and the built-in Coding, Files, Sessions, Agent harness, Pane layout and Workspaces plugins. The plugin identifier is `smeidu.reframe.overview`. The package is distributed through GitHub, not npm.
+A Pi owner installs plugins. The `main` branch lets Pi Roam check for updates. Approve an available update in **Plugins**. For a fixed release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-overview@v0.10.1`. Tested with Pi Roam **1.12.0** and the built-in Coding, Files, Sessions, Agent harness, Pane layout and Workspaces plugins. The plugin identifier is `smeidu.reframe.overview`. The package is distributed through GitHub, not npm.
 
 Already following `main`? Check for updates before adding a source. Do not install a second copy. If your source is pinned to an earlier release, remove the **plugin source** in Plugins, then add the source above. Do not delete the board. Your existing boards stay in their projects; the internal plugin ID is unchanged.
 
@@ -46,7 +46,7 @@ Already following `main`? Check for updates before adding a source. Do not insta
 
 ## Briefing, Board and Focus
 
-Pinned items sit above the two tabs. **Briefing** puts requests to you first. The counts come from the board and visible sessions, not an AI call. Open **Board** and switch between **Kanban View** for cards and **List View** for checkboxes. The **Mine only** filter applies to both layouts. With just one busy stage, its cards spread out and the empty stages stay available. Use **Hide illustrations** at the bottom to turn off the built-in artwork for yourself on this board.
+Pinned items sit above the two tabs. **Briefing** puts requests to you first. The counts come from the board and visible sessions, not an AI call. Open **Board** and switch between **Kanban View** for cards and **List View** for checkboxes. The **Mine only** filter applies to both layouts. With just one busy stage, its cards spread out and the empty stages stay available.
 
 Open a ticket in **Focus**. On a phone, swipe the queue horizontally or use **Next**. Next only navigates. **Mark reviewed** clears the draft reminder without completing or publishing the work. [Phone view](docs/focus-phone.png)
 
@@ -56,14 +56,17 @@ Open a ticket in **Focus**. On a phone, swipe the queue horizontally or use **Ne
 
 ## Update me
 
-Open **Update me** to catch up on the project, even when nobody has moved a card or created a board. The default is **Last 7 days**. Choose **Last 24 hours**, **All available history** or, when present, **Since board marker**. The last option uses the board revision you explicitly marked seen and its event timestamp, not your last visit. If the timestamp has fallen out of the 40-event log, choose another period for sessions. Reading or generating doesn’t mark anything seen.
+Open **Update me**, check **Time range** and **Model**, then click **Create report**. Your private report replaces the form. Expand citations in place. **← Update me** returns to the same settings without another model call. No board is required.
 
-1. **Review project sessions** checks the main conversation of every visible session directly in this project, using your session **Read** permissions. It can start session workers to read history, but does not submit a message or call a model. The activity list works without AI. **Board only** skips session history when there are board events.
-2. **Sources & session selection** shows the excerpts, unavailable sessions and coverage limits. Uncheck any session you want to exclude. Review sensitive material: replies can quote private information. This is not a full transcript analysis. The scan reads up to 3,000 recent entries per session and keeps up to 12 completed text replies spread across the period (up to 1,800 characters each). It doesn’t attach user prompts, tool results, hidden reasoning, files, images or subagent transcripts. Large selections are sampled further to fit a 96,000-character source budget. If even one excerpt per selected active session won’t fit, reduce the scope.
-3. Choose a session’s **model**. This only selects the provider and usage record; the model session can have no replies of its own. You need **Send** there. Only **Generate private briefing** makes a model call. The provider receives the selected session names, reply excerpts and timestamps, plus the numbered board activity, which can include names, ticket titles, decisions and short excerpts. Its billing and retention terms apply. No chat turn or tools. Usage and task metadata can be visible in the model session. Overview does not save the private briefing to the board or chat. Closing discards it; cancelling cannot recall an already sent request.
-4. Check **Outcomes & decisions**, **In progress** and **Needs attention** against their citations. Select a session citation to see the excerpt and open the session, or a board citation to find its event. Missing or invalid source numbers are rejected. Valid references do not guarantee accuracy or exhaustive coverage.
+- **Time range** starts at **Last 24 hours**. Choose **Last 7 days**, **Last 30 days**, **All available history** or **Since** a known board timestamp after **Mark all seen**. Creating a report doesn’t mark anything seen.
+- **Model** preselects the project’s default (including inherited defaults) if available in a session where you have **Send** access. Otherwise choose an eligible model. With no default and just one option, that model is selected. If several sessions use the same model, you can change where usage is recorded. This does not change sources.
+- **Sources** is optional. Opening Update me prepares sources from the main conversations you can read directly in this project. This can start session workers, but does not call a model. Expand Sources to inspect excerpts and coverage, exclude sessions or limit the report to board activity. Review sensitive material: replies can quote private information. This is not a full transcript analysis. The scan reads up to 3,000 recent entries per session and keeps up to 12 completed text replies spread across the period (up to 1,800 characters each). It doesn’t attach user prompts, tool results, hidden reasoning, files, images or subagent transcripts. Large selections are sampled further to fit a 96,000-character source budget. If even one excerpt per selected active session won’t fit, reduce the scope.
 
-[Session selection](docs/sources-phone.png) · [Example result](docs/summary-phone.png) — disposable project, simulated model, four sessions with replies and no board activity.
+Only **Create report** calls the model. The provider receives the selected session names, reply excerpts and timestamps, plus the numbered board activity, which can include names, ticket titles, decisions and short excerpts. Its billing and retention terms apply. No chat turn or tools. Usage and task metadata can be visible in the model session. Overview does not save the private briefing to the board or chat. Closing discards it; cancelling cannot recall an already sent request.
+
+Check **Outcomes & decisions**, **In progress** and **Needs attention** against their citations. Select a session citation to see the excerpt and open the session, or a board citation to find its event. Missing or invalid source numbers are rejected. Valid references do not guarantee accuracy or exhaustive coverage.
+
+[Update me](docs/update-phone.png) · [Session selection](docs/sources-phone.png) · [Example result](docs/summary-phone.png) — disposable project, simulated model, four sessions with replies and no board activity.
 
 **Draft team check-in** builds a separate editable draft from up to three recent board event labels. It never imports the private summary or session excerpt. Review the audience and text before choosing **Post check-in**.
 
@@ -139,4 +142,4 @@ What works well for you, and what gets in the way? Send me feedback on [X (@smei
 
 UX work: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Plugin code: [MIT](LICENSE)
 
-CC BY 4.0 covers my UX research and design work on [Pi Roam Reframed](https://roam-reframed.smeidu.com/). The artwork shipped with this plugin is also available under MIT.
+CC BY 4.0 covers my UX research and design work on [Pi Roam Reframed](https://roam-reframed.smeidu.com/). Artwork from earlier plugin releases remains available under MIT.
