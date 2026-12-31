@@ -1,14 +1,14 @@
 # UX-reframe · Overview
 
-A project home for [Pi Roam](https://docs.earendil.com/pi/latest/roam). See the current decision, pick up a session, and review work from Pi without treating a draft as a finished task.
+A project home for [Pi Roam](https://docs.earendil.com/pi/latest/roam). Pin the mini apps and files you use most, see the current decision and review work from Pi without treating a draft as a finished task.
 
 **[Pi Roam Reframed](https://roam-reframed.smeidu.com/)** · [Explore the sample project](https://roam-reframed.smeidu.com/#overview) · [Install](#install)
 
 Part of the **[UX-reframe plugin collection](https://github.com/search?q=user%3Asmeidu+topic%3Api-roam-ux-reframe&type=repositories)**. Overview works on its own or alongside [UX-reframe · UI Themes](https://github.com/smeidu/pi-roam-ux-reframe-themes). It uses Pi Roam’s own interface fonts, theme colors and project menu. No theme switch required.
 
-[![The desktop board with a pinned decision and a draft needing review, alongside the phone view with a ticket ready to assign.](docs/board-and-phone.webp)](docs/board-and-phone.webp?raw=true)
+[![Desktop and phone views of the Field guide board with Hiking time, Pack list, Trail notes and waypoints.csv pinned above a decision.](docs/board-and-phone.webp)](docs/board-and-phone.webp?raw=true)
 
-*Sample projects on desktop and phone. New boards start empty.* [Full desktop view](docs/overview.png) · [Phone](docs/phone.png) · [smeidu’s choice](docs/overview-ember.webp)
+*The same sample project on desktop and phone. New boards start empty.* [Full desktop view](docs/overview.png) · [Phone](docs/phone.png) · [smeidu’s choice](docs/overview-ember.webp)
 
 <details>
 <summary>Earlier release: Overview 0.2.2 as shipped in UX-reframe Stack 0.3.0.</summary>
@@ -27,7 +27,7 @@ In **Plugins → Add plugin**, enter this Git source, review it and apply the ch
 git:github.com/smeidu/pi-roam-ux-reframe-overview@main
 ```
 
-A Pi owner installs plugins. The `main` branch lets Pi Roam check for updates. Approve an available update in **Plugins**. For a fixed release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-overview@v0.5.3`. Tested with Pi Roam **1.12.0** and the built-in Coding, Sessions, Agent harness, Pane layout and Workspaces plugins. The plugin identifier is `smeidu.reframe.overview`. The package is distributed through GitHub, not npm.
+A Pi owner installs plugins. The `main` branch lets Pi Roam check for updates. Approve an available update in **Plugins**. For a fixed release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-overview@v0.7.0`. Tested with Pi Roam **1.12.0** and the built-in Coding, Files, Sessions, Agent harness, Pane layout and Workspaces plugins. The plugin identifier is `smeidu.reframe.overview`. The package is distributed through GitHub, not npm.
 
 Already following `main`? Check for updates before adding a source. Do not install a second copy. If your source is pinned to an earlier release, remove the **plugin source** in Plugins, then add the source above. Do not delete the board. Your existing boards stay in their projects; the internal plugin ID is unchanged.
 
@@ -35,7 +35,7 @@ Already following `main`? Check for updates before adding a source. Do not insta
 
 1. In Coding, click a project name, choose **Overview** under the expanded project, or use **⋯ → Overview**. All three open the project pane, keeping the sidebar on desktop and the drawer on phones. A project with no board still has Overview. The folder icon folds and unfolds the tree.
 2. The **Overview** tab uses the same window header as Chat. **+** beside the tab opens Pi Roam’s New menu for that project. **New Session** beside the project name opens its composer. Both follow your permissions. You can already follow the project’s visible sessions and their live status.
-3. Choose **Create shared board** when you want to share work. The default board is part of the same Overview row. Use **Board settings** for sharing and management. Separately named boards keep their own links. Editors can choose **Pin decision** beside **New Session** and optionally link a source. The decision panel appears only while a decision is pinned. To unpin, choose **Edit**, clear the text and save. Source links don’t grant anyone session access.
+3. Choose **Create shared board** when you want to share work. The default board is part of the same Overview row. Use **Board settings** for sharing and management. Separately named boards keep their own links. Editors can [pin mini apps and files](#pin-mini-apps-and-files) or choose **Pin decision** beside **New Session** and optionally link a source. The decision panel appears only while a decision is pinned. To unpin, choose **Edit**, clear the text and save. Source links don’t grant anyone session access.
 4. **Create.** Write or paste the whole instruction in **What should be done?** Use one paragraph or several (up to 16,000 characters total). Overview takes a short title from the opening text locally, without calling an agent. To rename the card without changing its instruction, open **Edit**. **+ Details** lets you add a due date and a web link. On phones, **Return** adds a line; tap **Add** to save. On desktop, **Enter** saves and **Shift + Enter** adds a line.
 5. **Assign.** Use the picker in the composer or on a card you own. Change it at any time, including on a completed ticket. Assignment alone never sends an agent a message.
 6. **Start.** **Start →** moves your own work to **Doing**. For an agent, use **Add & start** or open the ticket and choose **Start agent**. This sends the full instruction, plus reply routing, to the session. The card title is not added to the message. The attached link and due date stay on the board.
@@ -43,6 +43,28 @@ Already following `main`? Check for updates before adding a source. Do not insta
 8. **Complete.** Move a ticket to **Done** when you decide it’s finished. Drag cards, use the three stage buttons inside a ticket, or check a box in **List**. On phones, tap or swipe between **To do**, **Doing** and **Done**. [Phone preview](docs/phone.png)
 
 [Writing on a phone](docs/freeform-phone.png) · [Inline composer](docs/assignment.png) · [Ticket conversation](docs/conversation.png)
+
+## Pin an Overview to your sidebar
+
+Expand a project and use **⋯** on its **Overview** row → **Pin to sidebar**. On desktop, hover over the row, focus it with the keyboard or right-click it. On a phone, use **⋯** in the drawer.
+
+![The Overview row’s Pin to sidebar menu and the resulting Field guide shortcut above a pinned session.](docs/sidebar-pin.png)
+
+Your shortcut appears in **Pinned** with the project name, even if the project is folded or has no board. Use **⋯ → Unpin from sidebar** on either row to remove the shortcut. The original link stays under the project. [Phone drawer](docs/sidebar-phone.png)
+
+These shortcuts are personal, unlike the shared board pins below. They follow project renames and don’t grant access. Overview works with the standard Coding sidebar and the collapsible Pinned section in [UX-reframe · IA + Sidebar Usability](https://github.com/smeidu/pi-roam-ux-reframe-sidebar).
+
+## Pin mini apps and files
+
+Choose **Pin item** at the top of a shared board. Once you have a pin, the button reads **Edit pins**.
+
+- **Mini apps, Markdown documents and canvases:** Choose **This project** or a session, then select an item to pin it. The shortcut opens the original in Pi Roam and follows name changes.
+- **Files:** If the project has a folder, use **Choose project file** to pick a file. Check its relative path, then select **Pin file**. The shortcut opens the File pane in a visible project session. Without a visible session, the shortcut offers a download instead. If you move a file, pin its new path.
+- **Remove a shortcut:** Choose **Edit pins**, then **×** on the shortcut. This doesn’t delete the original or change the pinned decision.
+
+Editors can pin up to 12 items per board. Everyone who can read the board can see the project-relative file paths. Pins don’t copy content or give anyone access. Each person opens the original with their own permissions.
+
+The [sample board](docs/overview.png) pins two mini apps (a hiking-time calculator and a packing checklist), a session document and a CSV file. [See the pin picker](docs/pin-item.png).
 
 ## Who can I assign?
 
@@ -62,7 +84,7 @@ Editing a ticket doesn’t send an update. Reassigning, completing, taking owner
 
 ## Access and storage
 
-- Board permissions use Pi Roam’s ticks. By default, Viewer can read, Participant can also comment, claim unassigned work and manage their own tickets, and Editor can also pin decisions and recover abandoned tickets.
+- Board permissions use Pi Roam’s ticks. By default, Viewer can read, Participant can also comment, claim unassigned work and manage their own tickets, and Editor can also manage pins and decisions and recover abandoned tickets.
 - Sending requires session Send access. The worker’s reply tick grants no board read or task editing through this plugin. The server matches the calling session, ticket and outstanding request. Identity comes from Pi Roam, not a name entered in a form.
 - Anyone with board Read can see names, session references, notes and conversations. Use Pi Roam’s sharing controls to change access.
 - Older boards open without a manual migration. Former Review tickets appear in Doing. Saved drafts, old instructions, outstanding replies and pinned decisions carry over. For tickets from before v0.5.1, the original title and description together form the instruction. Previously saved board notes remain visible in ticket details and are not sent to agents.
@@ -80,7 +102,7 @@ npm test
 
 **Coding integration.** The plugin replaces the `HostedView` component token to show Overview instead of Coding’s default project composer. It uses the host’s view order for other targets. Another plugin replacing that token or the project’s `CodingRailRows` entry can conflict. Pi Roam 1.12 has no child-row slot, so the project line mounts a link into its own expanded Coding list. A custom rail with different markup may omit the shortcut. No project data is created by navigation.
 
-The tests use disposable Pi Roam instances, an isolated browser and a simulated model. They exercise project navigation, the phone drawer, session and document creation, board storage, access checks, human acceptance, agent replies and older boards. Set `OVERVIEW_SHOTS` to a directory to save test screenshots. `REFRAME_COMPANION` optionally names a trusted local UX-reframe plugin folder for a compatibility run.
+The tests use disposable Pi Roam instances, an isolated browser and a simulated model. They exercise project navigation, the phone drawer, session and document creation, board storage, pinning and opening project items, access checks, human acceptance, agent replies and older boards. Set `OVERVIEW_SHOTS` to a directory to save test screenshots. `REFRAME_COMPANION` optionally names a trusted local UI Themes plugin folder for a compatibility run. Set `REFRAME_SIDEBAR` to the local Sidebar plugin folder to test both kinds of pins under its collapsible heading.
 
 The board-first layout and the separation of task stages from agent activity were inspired by Armin Ronacher’s [Kanbanestrator design](https://github.com/mitsuhiko/pi-kanban-orchestrator/blob/main/docs/DESIGN.md). Overview uses existing project sessions, without requiring Git or starting an agent when a card moves.
 

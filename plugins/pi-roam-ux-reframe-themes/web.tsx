@@ -9,9 +9,11 @@ import { messages } from "./messages.ts";
 import { compactModelLabels } from "./model-label.ts";
 import { installMoreMenus } from "./more-menus.tsx";
 import { PineappleShore } from "./pineapple-shore.tsx";
+import { installSmeiduDesktop } from "./smeidu-desktop.ts";
 import { ThemePicker } from "./theme-picker.tsx";
 import "./reframe.css";
 import "./pineapple.css";
+import "./smeidu-desktop.css";
 
 export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
@@ -64,8 +66,10 @@ function ReframeAppearance() {
 		const root = document.documentElement;
 		root.toggleAttribute("data-smeidu-reframe", enabled);
 		if (enabled && theme !== "elanor") root.dataset.rfTheme = theme;
-		const restoreLabels = enabled && theme === "smeidu" ? compactModelLabels() : undefined;
+		const restoreLabels = enabled && theme !== "elanor" ? compactModelLabels() : undefined;
+		const restoreSmeiduDesktop = enabled && theme === "smeidu" ? installSmeiduDesktop() : undefined;
 		return () => {
+			restoreSmeiduDesktop?.();
 			restoreLabels?.();
 			root.removeAttribute("data-smeidu-reframe");
 			delete root.dataset.rfTheme;

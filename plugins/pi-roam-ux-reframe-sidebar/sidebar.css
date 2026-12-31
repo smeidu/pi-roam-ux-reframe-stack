@@ -242,8 +242,14 @@ a.ia-chip[data-ia-mac-home] {
 /* The native toolbar stays in its React tree. Anchor it to the scroll area's
  * outer box, leaving only the list inside the scrolling viewport. */
 [data-coding-sidebar] [data-ia-list-frame] {
+	--ia-actions-reserved: var(--ia-actions-height, 60px);
 	position: relative;
-	padding-bottom: var(--ia-actions-height, 60px);
+	padding-bottom: var(--ia-actions-reserved);
+}
+/* Elanor's overflow fade belongs to the scrolling list, not the toolbar
+ * pinned inside the same outer box. Keep its keyboard/forced-colors rule too. */
+[data-coding-sidebar] [data-ia-list-frame][data-overflow-y-end]::after {
+	inset-block-end: var(--ia-actions-reserved);
 }
 [data-ia-list-frame] [data-coding-rail-actions]:has(.ia-start) {
 	position: absolute;

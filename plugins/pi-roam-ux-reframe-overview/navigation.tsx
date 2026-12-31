@@ -4,29 +4,12 @@ import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { AddIcon, AddThing, createPortal, useLinks, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { type RailRow, useSessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
-import { useDrawingApp, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
+import { useDrawingApp } from "@earendil-works/pi-roam/v1/web/kit";
 import { type PaneId, PaneLayout, paneTree } from "@earendil-works/pi-roam/v1/web/layout";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { OverviewView } from "./contract.ts";
-import { projectHome } from "./hosting.tsx";
+import { SidebarPin } from "./contract.ts";
+import { OverviewIcon, ProjectLink } from "./rail-pins.tsx";
 
-// Four asymmetric panels, using the same stroke and 24-unit grid as the rail icons.
-export function OverviewIcon() {
-	return (
-		<svg
-			viewBox="0 0 24 24"
-			width="1em"
-			height="1em"
-			aria-hidden="true"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			strokeLinejoin="round"
-		>
-			<path d="M3 3h7v10H3zM14 3h7v5h-7zM3 17h7v4H3zM14 12h7v9h-7z" />
-		</svg>
-	);
-}
 export function BoardIcon({ row }: { row: RailRow }) {
 	return (
 		<>
@@ -77,31 +60,20 @@ export function ProjectLine({ row }: { row: RailRow }) {
 	return (
 		<>
 			<span ref={ref} hidden />
-			{present && slot && createPortal(<ProjectLink workspace={workspace} />, slot)}
+			{row.kind === "workspace" &&
+				row.presence.kind === "present" &&
+				slot &&
+				createPortal(
+					<ProjectLink
+						workspace={workspace}
+						name={row.name}
+						pinned={row.presence.marks[SidebarPin.name] === true}
+					/>,
+					slot,
+				)}
 		</>
 	);
 }
-function ProjectLink({ workspace }: { workspace: WorkspaceId }) {
-	const links = useLinks();
-	const route = useRoute();
-	const current =
-		route.kind === "target" &&
-		route.target.kind === "workspace" &&
-		route.target.workspace === workspace &&
-		(route.piece.length === 0 || route.piece[0] === OverviewView);
-	return (
-		<a
-			className="ro-nav"
-			data-ro-project={workspace}
-			aria-current={current ? "page" : undefined}
-			href={links.href({ kind: "workspace", workspace }, projectHome)}
-		>
-			<OverviewIcon />
-			Overview
-		</a>
-	);
-}
-
 const pane = "overview" as PaneId;
 const tree = paneTree([pane]);
 const noop = () => {};

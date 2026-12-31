@@ -25,6 +25,7 @@ import {
 	stageOf,
 	ticketText,
 } from "../model.ts";
+import { projectPath } from "../pin-model.ts";
 import { overview } from "../plugin.ts";
 import server from "../server.ts";
 import { fixture as install } from "./fixture.ts";
@@ -384,4 +385,29 @@ it("keeps long instructions verbatim through creation, renaming, reload and a la
 	assert.equal(task.thread?.[1]?.text, instruction);
 	assert.equal(ticketText({ title: "Legacy", description: "Original text" }), "Legacy\n\nOriginal text");
 	assert.throws(() => change({ ...fields, instruction: "  " }));
+});
+
+it("keeps pins separate from decisions and tasks and only lets editors manage them", () => {
+	const { board, change, user, task } = fixture();
+	const pin = { kind: "file", path: "trails/route.csv" } as const;
+	const add = { op: "pinItem", pin } as const;
+	const remove = { op: "unpinItem", pin } as const;
+	assert.throws(() => change(add, user));
+	assert.equal(board.pins, undefined);
+	board.decision = { by: task.owner, text: "Hold", at: 10 };
+	change(add);
+	assert.throws(() => change(add));
+	assert.throws(() => change(remove, user));
+	for (let i = 0; i < 11; i++) change({ ...add, pin: { kind: "file", path: `file-${i}.csv` } });
+	assert.throws(() => change({ ...add, pin: { kind: "file", path: "another.csv" } }));
+	change(remove);
+	assert.throws(() => change(remove));
+	assert.equal(readBoard(JSON.stringify(board)).pins?.length, 11);
+	assert.equal(board.decision.text, "Hold");
+	assert.equal(board.tasks[0]?.id, task.id);
+});
+it("limits file pins to relative paths in the project", () => {
+	assert.equal(projectPath("/folder", "docs/a #1.txt"), "/folder/docs/a #1.txt");
+	for (const path of ["", ".", "..", "a/../b", "a//b", "./b", "/folder/readme", "C:/file", "folder\\file", "a\0b"])
+		assert.throws(() => projectPath("/folder", path));
 });

@@ -1,6 +1,7 @@
 import { forbidden, invalid, type PersonId, type SessionId, type ShareRow, uuidv7 } from "@earendil-works/pi-roam/v1";
-import type { Assignment, Command, Decision, Reply, Stage } from "./contract.ts";
+import type { Assignment, Command, Decision, Pin, Reply, Stage } from "./contract.ts";
 
+import { pinKey, pinLimit } from "./pin-model.ts";
 export type Member = { person: PersonId; name: string };
 export type Entry =
 	| {
@@ -40,6 +41,7 @@ export type Task = {
 	saved?: { text: string; session: SessionId; by: Member; at: number };
 };
 export type Snapshot = {
+	pins?: Pin[];
 	revision: number;
 	decision?: Decision & { by: Member; at: number };
 	members: Member[];
@@ -235,6 +237,22 @@ export function apply(board: Snapshot, m: Mutation, now: number) {
 		if (a.kind === "unassigned") t.unassigned = true;
 	}
 	switch (c.op) {
+		case "pinItem":
+		case "unpinItem": {
+			if (!m.manage) deny();
+			const pins = board.pins ?? [];
+			const key = pinKey(c.pin);
+			const index = pins.findIndex((p) => pinKey(p) === key);
+			if (c.op === "unpinItem") {
+				if (index === -1) reject("This pin was already removed.");
+				board.pins = pins.filter((_, i) => i !== index);
+				return record("Removed a pin");
+			}
+			if (index !== -1) reject("Already pinned.");
+			if (pins.length >= pinLimit) reject(`Remove a pin first (${pinLimit} per board).`);
+			board.pins = [...pins, c.pin];
+			return record("Pinned a project item");
+		}
 		case "pin": {
 			if (!m.manage) deny();
 			const text = c.decision.text.trim();

@@ -14,6 +14,7 @@ import { Assignee, Directory, inFlight, useDirectory } from "./assignment.tsx";
 import { Discussion } from "./brief.tsx";
 import { type Board, type BoardId, BoardRows, type Command, Seen, type Stage } from "./contract.ts";
 import { cardPreview, readBoard, type Snapshot, stageLabel, stageOf, type Task } from "./model.ts";
+import { Pins } from "./pins.tsx";
 import { Composer, TaskForm } from "./task-form.tsx";
 
 // Keep the pin action tied to the selected board’s permissions and revision,
@@ -206,6 +207,16 @@ export function Work({
 			{detail}
 			{/* Keep the inline draft mounted when a card or decision is opened. */}
 			<div hidden={!!detail}>
+				<Pins
+					target={detail ? null : pinTarget}
+					manage={!!manage}
+					workspace={workspace}
+					rooms={rooms}
+					pins={board.pins ?? []}
+					change={change}
+					pending={action.pending}
+					moreSessions={moreSessions}
+				/>
 				{decision ? (
 					<section className="ro-pin">
 						<div className="ro-row">

@@ -17,13 +17,14 @@ import {
 	type WorkspaceViewProps,
 	workspaceView,
 } from "@earendil-works/pi-roam/v1/web";
-import { CodingRailActions, CodingRailRows } from "@earendil-works/pi-roam/v1/web/coding";
+import { CodingRailActions, CodingRailRows, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, reasonOf, SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
 import { Board, type BoardId, BoardView, messages, OverviewView, Sessions } from "./contract.ts";
 import { ProjectHost, projectHome } from "./hosting.tsx";
-import { BoardIcon, NewSession, OverviewIcon, OverviewPane, ProjectLine } from "./navigation.tsx";
+import { BoardIcon, NewSession, OverviewPane, ProjectLine } from "./navigation.tsx";
 import { overview } from "./plugin.ts";
+import { OverviewIcon, PinnedOverviews } from "./rail-pins.tsx";
 import { PinTarget, type Room, Work } from "./work.tsx";
 import "./overview.css";
 
@@ -32,6 +33,9 @@ const SNAPSHOT = ["snapshot"] as const;
 export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 	self.contribute(Components, [componentOf(HostedView, ProjectHost, { replaces: true })]);
+	self.contribute(CodingRailSections, [
+		{ part: overview.id("pinned-overviews"), slot: "body", order: 9.5, component: PinnedOverviews },
+	]);
 	self.contribute(CodingRailRows, [
 		{ kind: Project.name, line: ProjectLine },
 		{ kind: Board.name, icon: BoardIcon },

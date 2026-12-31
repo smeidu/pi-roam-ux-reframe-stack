@@ -1,3 +1,46 @@
+## [0.1.24]
+
+- **E-ink style** uses grayscale quota bars in the composer footer, with a darker fill at 90% usage and above.
+
+## [0.1.23]
+
+- **E-ink style** now uses a soft gray sidebar with a white selected row and white toolbar buttons. The hosted machine header stays dark.
+- Your messages have a fine ink frame and a small checkerboard shadow.
+
+## [0.1.22]
+
+- **smeidu’s choice** uses a wider, lighter contour map on the desktop New Chat screen. Elevation labels stay the same size as the window grows.
+- Vertical pane dividers fade into the paper at the top while keeping their native hover and keyboard focus feedback.
+
+## [0.1.21]
+
+- **smeidu’s choice** now shows the same desktop palette in Light, Dark, and System. Pi’s appearance preference is unchanged, and the theme still leaves phones and forced colors alone.
+- The paper gradient and transparent chrome now carry through Overview and other desktop views. The expanded sidebar footer has even padding, and the collapsed rail fades into the top bar.
+
+## [0.1.20]
+
+- The desktop Light update keeps the existing **smeidu’s choice** name throughout. Appearance and behavior are unchanged from 0.1.19.
+
+## [0.1.19]
+
+- **smeidu’s choice** uses one paper gradient across the chat and composer on desktop Light, with faint elevation contours only on Pi’s New Chat screen. The native start and send flow is unchanged.
+
+## [0.1.18]
+
+- **smeidu’s choice** uses bundled Roboto for UI, chat and its picker preview, and keeps bundled Roboto Mono for code and the desktop account name. An installed copy of Allo no longer changes this theme.
+
+## [0.1.17]
+
+- **E-ink style** gives the focused composer 7px of room so its focus stroke is no longer clipped.
+
+## [0.1.16]
+
+- **E-ink style**, **smeidu’s choice** and **Pineapple** now share the compact composer footer. The model and thinking controls sit at the field’s left edge, followed by three dots for location and session details. Usage meters stay at the right.
+
+## [0.1.15]
+
+- **E-ink style** uses the bundled Allo font for UI and chat text. Code and sender labels keep Roboto Mono.
+
 ## [0.1.14]
 
 - **Pineapple** gives the tiny crab a leisurely one-minute crossing instead of a five-second dash.

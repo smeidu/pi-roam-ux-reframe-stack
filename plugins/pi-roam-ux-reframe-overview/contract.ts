@@ -1,9 +1,11 @@
 import {
 	agentTool,
+	bool,
 	editor,
 	type IdOf,
 	int,
 	lit,
+	marked,
 	method,
 	obj,
 	opt,
@@ -12,9 +14,11 @@ import {
 	SessionId,
 	type Static,
 	str,
+	ThingId,
 	union,
 	viewer,
 } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { overview } from "./plugin.ts";
 
@@ -24,12 +28,20 @@ export const messages = overview.messages({
 		board: "Overview board",
 		read: "Read shared board",
 		write: "Manage tasks",
-		pin: "Manage decisions and recover tasks",
+		pin: "Manage pins, decisions and task recovery",
 		respond: "Return a requested draft or question",
 	},
 });
 export const OverviewView = overview.view("overview");
 export const BoardView = overview.view("board");
+// Personal shortcut to a project view, independent of any shared board.
+export const SidebarPin = overview.mark("sidebar-pin", bool(), false);
+export const PinnedProjects = overview.selection("pinned-projects", {
+	kinds: [Project],
+	depth: "below",
+	where: marked(SidebarPin, true),
+	sort: [{ by: "name", dir: "asc" }],
+});
 export const Sessions = overview.selection("sessions", {
 	kinds: [SessionWorkspace],
 	depth: "here",
@@ -63,7 +75,14 @@ const Assignment = union([
 	}),
 ]);
 export type Assignment = Static<typeof Assignment>;
+const Pin = union([
+	obj({ kind: lit("thing"), thing: ThingId, session: opt(SessionId) }),
+	obj({ kind: lit("file"), path: str({ min: 1, max: 2048 }) }),
+]);
+export type Pin = Static<typeof Pin>;
 export const Command = union([
+	obj({ op: lit("pinItem"), pin: Pin }),
+	obj({ op: lit("unpinItem"), pin: Pin }),
 	obj({ op: lit("join") }),
 	obj({ op: lit("leave") }),
 	obj({ op: lit("add"), ...fields, assignment: opt(Assignment) }),

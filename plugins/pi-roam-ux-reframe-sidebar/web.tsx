@@ -1,5 +1,5 @@
 import { Sidebar } from "@earendil-works/elanor-react";
-import { bool, contribute, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { bool, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import {
 	Components,
 	componentOf,
@@ -39,7 +39,6 @@ import { sidebar } from "./plugin.ts";
 import "./sidebar.css";
 
 const web = plugin("smeidu.reframe.sidebar");
-const nativeHome = web.registry<boolean, boolean>("native-home", { version: 1 });
 const openSlot = web.pageSlot<boolean>("open", {
 	initial: true,
 	stored: { version: 1, schema: bool() },
@@ -49,58 +48,9 @@ const groups = [
 	{ name: "projects", order: 49 },
 	{ name: "more", order: 60 },
 ] as const;
-export default defineFacet((host, self) => {
+export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 	pageHold(self, PhoneNavigation);
-	// The native bridge publishes rectangles, not actions. Observe only its
-	// v1 layout reports so a host that supplies Home never needs a second link.
-	// Start before page mount to catch the initial hello; send nothing to the host.
-	host.serve(nativeHome, { compose: (table) => table[0]?.value ?? false });
-	contribute(host, sidebar.id("window-layout"), (bridge) => {
-		const hasHome = bridge.writable(false);
-		bridge.contribute(nativeHome, hasHome);
-		bridge.open(
-			async () => {
-				let last = 0;
-				function layout(event: Event) {
-					if (!(event instanceof CustomEvent)) return;
-					const msg = event.detail;
-					if (
-						msg?.version !== 1 ||
-						(msg.kind !== "hello" && msg.kind !== "values") ||
-						!Number.isSafeInteger(msg.sequence) ||
-						msg.sequence <= last
-					)
-						return;
-					const regions = msg.values?.regions;
-					const bar = msg.values?.titlebarArea;
-					if (!Array.isArray(regions) || regions.length > 16 || !bar) return;
-					last = msg.sequence;
-					// A region name does not guarantee a visible control. Only defer to
-					// a real box in the reserved part of this row, not a placeholder
-					// or old coordinates inside Pi's usable title-bar span.
-					hasHome.set(
-						regions.some((r) => {
-							if (r?.id !== "home" && r?.id !== "pi-home") return false;
-							const { x, y, width, height } = r;
-							if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return false;
-							const right = x + width;
-							return (
-								x >= 0 &&
-								right <= window.innerWidth + 1 &&
-								y < bar.y + bar.height &&
-								y + height > bar.y &&
-								(right <= bar.x + 1 || x >= bar.x + bar.width - 1)
-							);
-						}),
-					);
-				}
-				window.addEventListener("pi-host", layout);
-				return layout;
-			},
-			(layout) => window.removeEventListener("pi-host", layout),
-		);
-	});
 	pageHold(self, MacHome);
 	self.contribute(
 		CodingRailSections,
@@ -138,15 +88,15 @@ export default defineFacet((host, self) => {
 	self.contribute(Components, [componentOf(RailFootView, Footer, { replaces: true })]);
 });
 
-// Let Pi position the link inside the usable title bar, after the window
-// controls. In a narrow window it can fold into the native overflow menu.
+// Mac reports the native Pi logo before the selector as "home". Keep our
+// explicit house after the selector independent of that region. Pi manages
+// placement and overflow within the usable title bar.
 function MacHome() {
-	const supplied = useRegistry(nativeHome);
 	const separate = useRegistry(HostNeedsSeparateBar);
 	const hosted = useRegistry(HostKeepsSignIn);
 	const href = useLinkHref();
 	const { t } = useMessages(messages);
-	if (supplied || !separate || !hosted || !navigator.platform.startsWith("Mac")) return null;
+	if (!separate || !hosted || !navigator.platform.startsWith("Mac")) return null;
 	return (
 		<TitleBarItem id={sidebar.id("mac-home")}>
 			<a className="ia-chip" data-ia-mac-home="" title={t("home")} aria-label={t("home")} href={href(homePath([]))}>

@@ -333,6 +333,7 @@
 	color: var(--sub);
 	white-space: nowrap;
 }
+.ro-location,
 .ro-assignee {
 	position: relative;
 	display: inline-flex;
@@ -550,12 +551,14 @@
 	white-space: normal;
 }
 /* Let the native select handle the entire hit area, including the icon. */
+.ro-overview .ro-location select,
 .ro-overview .ro-assignee select {
 	appearance: none;
 	width: 100%;
 	padding-inline-end: 2rem;
 	text-overflow: ellipsis;
 }
+.ro-location > svg,
 .ro-assignee > svg {
 	position: absolute;
 	inset-inline-end: 0.375rem;
@@ -726,6 +729,78 @@
 	--hosted-gutter: 0px;
 	overflow: hidden;
 }
+/* Keep the action beside (never inside) the link, just like Coding's row. */
+.ro-rail-row {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	padding-inline-end: var(--rail-row-end);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+.ro-rail-row .ro-nav {
+	flex: 1;
+	min-width: 0;
+}
+.ro-nav svg,
+.ro-rail-more {
+	flex: none;
+}
+.ro-nav span {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.ro-nav small {
+	font: var(--semantic-typography-ui-tertiary);
+	color: var(--semantic-color-text-secondary);
+}
+@media (width >= 48rem) {
+	.ro-rail-row .ro-rail-more {
+		margin-inline-end: calc((var(--semantic-dimension-size-icon) - var(--semantic-dimension-size-small)) / 2);
+	}
+}
+@media (width >= 48rem) and (hover: hover) {
+	.ro-rail-row:not(:hover, :has(:focus-visible)) .ro-rail-more:not([aria-expanded="true"]) {
+		opacity: 0;
+	}
+}
+/* The two selections share a single visible Pinned heading, with or without
+   UX-reframe Sidebar. Its existing fold controls both lists. */
+[data-ro-pinned] .ro-favorites {
+	gap: 0;
+	padding-block-end: 0;
+}
+[data-ro-pinned] .ro-pinned-label {
+	display: flex;
+	align-items: center;
+	min-height: var(--semantic-dimension-size-medium);
+	padding-inline: var(--rail-row-start) var(--rail-row-end);
+	color: var(--semantic-color-text-secondary);
+}
+[data-coding-browse]:has([data-ro-pinned]) [data-coding-pinned-label],
+[data-coding-browse]:has([data-ia-group="pinned"]) .ro-pinned-label,
+[data-coding-browse]:has([data-ia-group="pinned"][aria-expanded="false"]) > :has(> [data-ro-pinned]) {
+	display: none;
+}
+[data-coding-browse]:has([data-ro-pinned]):has([data-ia-group="pinned"])
+	> [data-coding-section]:has([data-ia-group="pinned"]) {
+	display: flex;
+}
+[data-coding-browse]:not(:has([data-ia-group])):has([data-ro-pinned])
+	> [data-coding-section]:has(> [data-coding-pinned]) {
+	margin-block-start: calc(-1 * var(--semantic-dimension-space-gap-small));
+}
+[data-coding-browse]:not(:has([data-ia-group], [data-coding-pinned])) [data-ro-pinned] {
+	margin-block-end: calc(var(--rail-group-gap) - var(--semantic-dimension-space-gap-small));
+}
+.ro-show-pins {
+	padding-inline-start: var(--rail-row-start);
+	background: none;
+	border: none;
+	color: var(--semantic-color-text-link);
+	font: var(--semantic-typography-ui-secondary);
+	cursor: pointer;
+}
 .ro-nav {
 	display: flex;
 	align-items: center;
@@ -742,7 +817,7 @@
 	width: var(--semantic-dimension-size-icon);
 	height: var(--semantic-dimension-size-icon);
 }
-.ro-nav:hover {
+.ro-rail-row:hover {
 	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
 @media (width < 48rem) {
@@ -757,13 +832,125 @@
 [data-coding-level]:has(> ul > [data-ro-slot]) > [data-coding-empty-note] {
 	display: none;
 }
+.ro-rail-row:has(.ro-nav[aria-current]) {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
 .ro-nav[aria-current] {
 	font-weight: var(--semantic-font-weight-ui-selected);
 	color: var(--semantic-color-text-primary);
-	background: var(--semantic-color-background-fill-ghost-neutral-active);
 }
 /* The parent is also a link to this page. Highlight only the more specific row when expanded. */
-[data-coding-item]:has(> div > [data-coding-level] > ul > [data-ro-slot] > .ro-nav[aria-current])
+[data-coding-item]:has(> div > [data-coding-level] > ul > [data-ro-slot] .ro-nav[aria-current])
 	> div:has(> [data-coding-row]):not(:hover) {
 	background: transparent;
+}
+/* Keep the original route discoverable but highlight only the visible pin. */
+[data-coding-browse]:has([data-ro-shortcut] .ro-nav[aria-current]):not(
+		:has([data-ia-group="pinned"][aria-expanded="false"])
+	)
+	[data-ro-slot]
+	.ro-rail-row:has(.ro-nav[aria-current]):not(:hover) {
+	background: transparent;
+}
+/* Project shortcuts share the board's surface, not a second toolbar. */
+.ro-pins {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+	gap: 0.6rem;
+	margin-bottom: 0.85rem;
+}
+.ro-shortcut {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	border: 1px solid var(--line);
+	border-radius: 3px;
+	background: var(--ro-card-paper);
+}
+.ro-shortcut:has(a:hover),
+.ro-shortcut:has(button:enabled:hover) {
+	border-color: var(--blue);
+}
+.ro-overview .ro-shortcut :is(a, button:not(.ro-unpin)),
+.ro-overview .ro-pick-items button,
+.ro-overview .ro-browse {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	min-width: 0;
+	text-align: start;
+	padding: 0.6rem 0.8rem;
+}
+.ro-overview .ro-shortcut :is(a, button:not(.ro-unpin)) {
+	flex: 1;
+	background: none;
+	color: var(--ink);
+	border: none;
+	text-decoration: none;
+}
+.ro-shortcut span,
+.ro-pick-items span {
+	display: grid;
+	min-width: 0;
+	gap: 0.08rem;
+}
+.ro-shortcut > span {
+	padding: 0.75rem;
+	color: var(--sub);
+}
+.ro-shortcut strong,
+.ro-pick-items strong {
+	font-size: 0.94rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ro-shortcut small,
+.ro-pick-items span small {
+	font-size: 0.81rem;
+}
+.ro-pins svg,
+.ro-choose button svg {
+	font-size: 1.35rem;
+	flex: none;
+	color: var(--link);
+}
+.ro-shortcut .ro-unpin {
+	flex: 0 0 2.3rem;
+}
+.ro-shortcut .ro-unpin svg {
+	vertical-align: middle;
+	color: var(--sub);
+}
+.ro-choose {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.65rem;
+	padding: 1rem;
+	margin-bottom: 0.9rem;
+	border: 1px solid var(--line);
+	border-radius: 3px;
+}
+.ro-pick-items {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+	gap: 0.5rem;
+	max-height: 17rem;
+	overflow: auto;
+}
+.ro-pick-items button > small {
+	color: var(--link);
+}
+@container (max-width: 32rem) {
+	.ro-pins {
+		gap: 0.35rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+	}
+	.ro-overview .ro-shortcut :is(a, button:not(.ro-unpin)) {
+		padding: 0.45rem;
+		gap: 0.35rem;
+	}
+	.ro-head-actions {
+		column-gap: 0.7rem;
+	}
 }

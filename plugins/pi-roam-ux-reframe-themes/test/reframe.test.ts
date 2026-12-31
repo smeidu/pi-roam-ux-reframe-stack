@@ -94,7 +94,12 @@ it("opts in, persists across reload, isolates people and responds to a second si
 		assert.equal(await browser.evaluate(canvas), "#f5f5f3");
 		assert.equal(await browser.evaluate(scheme), "light");
 		assert.equal(await browser.evaluate(`${colors}[0]`), "rgb(17, 17, 17)");
-		await browser.wait("document.fonts.check('16px \"UX-reframe Roboto\"')");
+		assert.equal(
+			await browser.evaluate(
+				`document.fonts.load('16px "UX-reframe Allo"').then(faces => faces.some(face => face.status === "loaded"))`,
+			),
+			true,
+		);
 		await browser.click('[data-rf-option="smeidu"]');
 		await browser.wait(`${skin} === "smeidu"`);
 		await browser.reload();
@@ -102,6 +107,17 @@ it("opts in, persists across reload, isolates people and responds to a second si
 		assert.equal(await browser.evaluate(canvas), "#f0ddce");
 		assert.equal(await browser.evaluate(`${colors}[0]`), "rgb(188, 69, 28)");
 		await browser.settled(".rf-themes");
+		const uiFont = 'getComputedStyle(document.documentElement).getPropertyValue("--semantic-font-family-ui").trim()';
+		const pickerFont = `getComputedStyle(document.querySelector('[data-rf-option="smeidu"] .rf-sample-text')).fontFamily`;
+		for (const font of [uiFont, pickerFont]) {
+			assert.equal(await browser.evaluate<string>(font), '"UX-reframe Roboto", system-ui, sans-serif');
+		}
+		assert.equal(
+			await browser.evaluate(
+				`document.fonts.load('16px "UX-reframe Roboto"').then(faces => faces.some(face => face.status === "loaded"))`,
+			),
+			true,
+		);
 		const accountFont = 'getComputedStyle(document.querySelector("[data-title-bar] [data-account] span")).fontFamily';
 		assert.match(await browser.evaluate<string>(accountFont), /UX-reframe Roboto Mono/);
 		assert.equal(
@@ -243,9 +259,8 @@ for (const theme of ["pineapple", "smeidu"]) {
 				);
 			};
 			await browser.settled(model);
-			if (tropical) assert.equal(await browser.evaluate(`!!document.querySelector("${compact}")`), false);
-			else {
-				await expectShort("Astra");
+			if (!tropical) await expectShort("Astra");
+			if (!tropical) {
 				assert.equal(await browser.text("[data-providers-thinking]"), "high");
 				await browser.click(model);
 				const astra = '[data-providers-model="faux-thinking"]';
@@ -303,15 +318,22 @@ for (const theme of ["pineapple", "smeidu"]) {
 				const style = (selector: string, property: string) =>
 					browser.evaluate<string>(`getComputedStyle(document.querySelector("${selector}")).${property}`);
 				assert.equal(await style("[data-transcript]", "backgroundColor"), "rgba(0, 0, 0, 0)");
-				const paper = await browser.evaluate(`(async () => {
+				const paper = await browser.evaluate<[boolean, string, boolean, boolean, number]>(`(async () => {
 					const pane = document.querySelector("[data-transcript]").parentElement;
-					const paint = getComputedStyle(pane);
+					const desktop = pane.closest('[data-coding-app="desktop"]') !== null;
+					const paint = getComputedStyle(desktop ? pane.closest("[data-frame]") : pane);
 					const grain = new Image();
 					grain.src = paint.backgroundImage.split('"')[1];
 					await grain.decode();
-					return [paint.backgroundColor, /^url\\("[^"]*ember-grain[^"]*"\\)$/.test(paint.backgroundImage), grain.naturalWidth];
+					return [desktop, paint.backgroundColor, paint.backgroundImage.includes("ember-grain"),
+						paint.backgroundImage.includes("linear-gradient"), grain.naturalWidth];
 				})()`);
-				assert.deepEqual(paper, ["rgb(240, 221, 206)", true, 180]);
+				assert.deepEqual(
+					paper,
+					paper[0]
+						? [true, "rgb(246, 238, 230)", true, true, 180]
+						: [false, "rgb(240, 221, 206)", true, false, 180],
+				);
 				assert.equal(await style("[data-composer-field]", "backgroundColor"), "rgb(255, 250, 246)");
 				assert.equal(await style("[data-composer-field]", "borderRadius"), "16px");
 				assert.equal(await style("[data-composer-send]", "borderRadius"), "50%");
@@ -341,11 +363,11 @@ for (const theme of ["pineapple", "smeidu"]) {
 				}
 			} else {
 				await checkEmber();
-				assert.equal(
-					await browser.evaluate(
-						'getComputedStyle(document.querySelector("[data-coding-sidebar]")).backgroundColor',
+				assert.match(
+					await browser.evaluate<string>(
+						'getComputedStyle(document.querySelector("[data-coding-sidebar]"), "::before").backgroundImage',
 					),
-					"rgb(251, 243, 233)",
+					/linear-gradient\(rgb\(255, 250, 246\) 70%, rgb\(250, 238, 225\)\)/,
 				);
 			}
 			if (process.env.THEME_SHOTS) {
@@ -386,7 +408,7 @@ for (const theme of ["pineapple", "smeidu"]) {
 				})()`);
 				assert.deepEqual(control, [true, true, "rgba(0, 0, 0, 0)", "rgb(0, 0, 0)", true]);
 			};
-			if (!tropical) await inlineMore();
+			await inlineMore();
 			await browser.click("[data-rf-more=session]");
 			await browser.wait('document.querySelector("[data-rf-menu=session] [data-sessions-location]")');
 			await browser.settled("[data-rf-menu=session]");
@@ -405,7 +427,10 @@ for (const theme of ["pineapple", "smeidu"]) {
 				true,
 			);
 			assert.equal(await browser.evaluate(`${answerFont}.fontSize`), tropical ? "16px" : "18px");
-			assert.equal(await browser.evaluate(`${answerFont}.fontFamily.includes("ALLO")`), !tropical);
+			assert.equal(
+				await browser.evaluate<string>(`${answerFont}.fontFamily`),
+				'"UX-reframe Roboto", system-ui, sans-serif',
+			);
 			if (!tropical) {
 				await checkEmber();
 				await expectShort("Astra");
@@ -448,7 +473,7 @@ for (const theme of ["pineapple", "smeidu"]) {
 		}
 	});
 }
-it("E-ink style uses a charcoal rail and monochrome marks without darkening the conversation", async (t) => {
+it("E-ink style uses a soft gray rail and monochrome marks without darkening the conversation", async (t) => {
 	const source = await copyFixture(t);
 	const page = await openPage({ plugins: [source], viewport: DESKTOP, as: owner, colorScheme: "light" }, context);
 	const { server, browser } = page;
@@ -473,20 +498,72 @@ it("E-ink style uses a charcoal rail and monochrome marks without darkening the 
 		await browser.wait('document.documentElement.dataset.rfTheme==="eink"');
 		const style = (selector: string, property: string) =>
 			browser.evaluate<string>(`getComputedStyle(document.querySelector("${selector}")).${property}`);
-		assert.equal(await style("[data-rf-option=eink] .rf-sample-rail", "backgroundColor"), "rgb(34, 34, 34)");
+		assert.equal(await style("[data-rf-option=eink] .rf-sample-rail", "backgroundColor"), "rgb(234, 234, 231)");
 		assert.equal(await style("[data-title-bar-home] rect", "fill"), "rgb(17, 17, 17)");
 		await page.open(`/w/${store.pi}/${session}?app=pi.coding.app`);
 		await browser.wait(
 			'document.querySelector("[data-coding-pi-mark] rect") && document.documentElement.dataset.rfTheme==="eink" && document.querySelector("[data-composer-field]")',
 		);
 		const checkRail = async (selector: string) => {
-			assert.equal(await style(selector, "backgroundColor"), "rgb(34, 34, 34)");
-			assert.equal(await style(selector, "colorScheme"), "dark");
-			assert.equal(await style(`${selector} [data-coding-pi-mark] rect`, "fill"), "rgb(245, 245, 243)");
+			assert.equal(await style(selector, "backgroundColor"), "rgb(234, 234, 231)");
+			assert.equal(await style(selector, "colorScheme"), "light");
+			assert.equal(await style(`${selector} [data-coding-pi-mark] rect`, "fill"), "rgb(17, 17, 17)");
 		};
-		assert.equal(await style("[data-coding-session-time]", "color"), "rgb(204, 204, 204)");
+		assert.equal(await style("[data-coding-session-time]", "color"), "rgb(69, 69, 68)");
 		await checkRail("[data-coding-sidebar]");
+		// Simulate the optional Usage plugin without depending on an account or provider.
+		const fills = await browser.evaluate<string[]>(`(() => {
+			const track = document.createElement('span');
+			track.className = 'rfu-track';
+			const fill = track.appendChild(document.createElement('span'));
+			fill.className = 'rfu-fill';
+			document.querySelector('[data-composer-footer]').append(track);
+			const colors = [getComputedStyle(track).backgroundColor, getComputedStyle(fill).backgroundColor];
+			fill.dataset.high = 'true';
+			colors.push(getComputedStyle(fill).backgroundColor);
+			track.remove();
+			return colors;
+		})()`);
+		assert.deepEqual(fills, ["rgb(221, 221, 221)", "rgb(173, 173, 173)", "rgb(146, 146, 146)"]);
+		assert.equal(
+			await style("[data-coding-rail-foot] [data-coding-rail-collapse]", "backgroundColor"),
+			"rgb(255, 255, 255)",
+		);
+		assert.equal(await style("[data-coding-row][data-active]", "color"), "rgb(17, 17, 17)");
+		await browser.click("[data-message]");
+		const focus = await browser.evaluate<{ padding: string; inside: boolean; clipped: boolean }>(`(() => {
+			const field = document.querySelector("[data-composer-field]");
+			const box = field.getBoundingClientRect();
+			const panel = field.closest("[data-composer]").getBoundingClientRect();
+			const stroke = 2 + 1;
+			let node = field.parentElement, clipped = false;
+			while (node) {
+				const style = getComputedStyle(node);
+				if (/(hidden|clip|auto|scroll)/.test(style.overflow + style.overflowX + style.overflowY)) {
+					const edge = node.getBoundingClientRect();
+					clipped = box.top - stroke < edge.top || box.left - stroke < edge.left || box.right + stroke > edge.right;
+					break;
+				}
+				node = node.parentElement;
+			}
+			return {
+				padding: getComputedStyle(field.closest("[data-composer]")).padding,
+				inside: box.top - stroke >= panel.top && box.left - stroke >= panel.left && box.right + stroke <= panel.right,
+				clipped,
+			};
+		})()`);
+		assert.equal(focus.padding, "7px");
+		assert.equal(focus.inside, true);
+		assert.equal(focus.clipped, false);
 		assert.equal(await style("[data-composer-field]", "backgroundColor"), "rgb(255, 255, 255)");
+		assert.match(await style("[data-message]", "fontFamily"), /UX-reframe Allo/);
+		assert.match(await style("[data-coding-session-time]", "fontFamily"), /UX-reframe Allo/);
+		assert.match(
+			await browser.evaluate<string>(
+				'getComputedStyle(document.documentElement).getPropertyValue("--semantic-font-family-code")',
+			),
+			/UX-reframe Roboto Mono/,
+		);
 		await browser.click("[data-coding-rail-collapse]");
 		await browser.wait('document.querySelector("[data-coding-sidebar][data-collapsed]")');
 		await checkRail("[data-coding-sidebar]");

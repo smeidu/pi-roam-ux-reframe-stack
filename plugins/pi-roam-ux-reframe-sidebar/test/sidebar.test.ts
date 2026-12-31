@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { it, type TestContext } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, ids, openPage, owner, PHONE, thingsStore } from "@earendil-works/pi-roam/v1/testing";
 
@@ -136,8 +137,12 @@ it("groups native rows, keeps actions available when collapsed and supports the 
 			await browser.settled("[data-coding-pinned-item]");
 			await browser.wait('document.documentElement.dataset.rfTheme==="smeidu"');
 			assert.equal(
-				await browser.evaluate('getComputedStyle(document.querySelector("[data-coding-sidebar]")).backgroundColor'),
-				"rgb(251, 243, 233)",
+				await browser.evaluate(`(() => {
+ const rail=document.querySelector('[data-coding-sidebar]');
+ return getComputedStyle(rail).backgroundColor==='rgb(251, 243, 233)' ||
+   getComputedStyle(rail,'::before').backgroundImage.startsWith('linear-gradient(rgb(255, 250, 246)');
+ })()`),
+				true,
 			);
 			await shot("ember");
 		}
@@ -198,7 +203,7 @@ async function hostFixture(t: TestContext, mac = false) {
 	return policy;
 }
 
-it("keeps the native Mac footer on one line at default and minimum widths", async (t) => {
+it("keeps Mac Home beside the selector and the footer on one line at default and minimum widths", async (t) => {
 	const source = await copyFixture(t);
 	const policy = await hostFixture(t, true);
 	const page = await openPage(
@@ -273,19 +278,31 @@ it("keeps the native Mac footer on one line at default and minimum widths", asyn
 		assert.equal(await browser.evaluate(`!!document.querySelector('[data-ia-plugins]')`), false);
 		await browser.click("[data-coding-compact-top] [data-coding-rail-collapse]");
 		await browser.settled(`${bar} [data-coding-rail-collapse]`);
-		// A native Home region takes priority, including after a layout change.
-		const report = (sequence: number, width: number, x = 294) =>
-			browser.evaluate(
-				`window.dispatchEvent(new CustomEvent("pi-host",{detail:{kind:"values",version:1,sequence:${sequence},values:{titlebarArea:{x:338,y:0,width:innerWidth-338,height:52},regions:[{id:"home",x:${x},y:8,width:${width},height:36}]}}}))`,
+		// On macOS `home` is the Pi logo BEFORE the switcher. Reporting it must
+		// not unmount the dedicated house AFTER the switcher, even during resize.
+		for (const [sequence, x, logoWidth] of [
+			[1, 323, 36],
+			[2, 338, 0],
+			[3, 338, 36],
+		] as const) {
+			assert.deepEqual(
+				await browser.evaluate(`(async()=>{
+ const home=document.querySelector('[data-ia-mac-home]');
+ const x=${x};
+ const style=document.documentElement.style;
+ style.setProperty('--titlebar-area-x',x+'px');
+ style.setProperty('--titlebar-area-width','calc(100vw - '+x+'px)');
+ const values={titlebarArea:{x,y:0,width:innerWidth-x,height:52},regions:[
+   {id:'back-forward',x:95,y:8,width:75,height:36},
+   {id:'home',x:176,y:8,width:${logoWidth},height:36},
+   {id:'pi-switcher',x:212,y:8,width:x-220,height:36}]};
+ window.dispatchEvent(new CustomEvent('pi-host',{detail:{kind:'${sequence === 1 ? "hello" : "values"}',version:1,sequence:${sequence},values}}));
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ return [document.querySelectorAll('[data-ia-mac-home]').length,home.isConnected,home.getBoundingClientRect().left,
+ home.contains(document.elementFromPoint(x+18,26))];})()`),
+				[1, true, x, true],
 			);
-		await report(2, 36);
-		await browser.wait(`!document.querySelector('[data-ia-mac-home]')`);
-		await report(1, 0);
-		assert.equal(await browser.evaluate(`!!document.querySelector('[data-ia-mac-home]')`), false);
-		await report(3, 0);
-		await browser.settled("[data-ia-mac-home]");
-		await report(4, 36, 338);
-		await browser.settled("[data-ia-mac-home]");
+		}
 		await browser.click("[data-ia-mac-home]");
 		await browser.wait(`location.pathname==="/"&&new URL(location.href).searchParams.get("app")==="pi.home.app"`);
 	} finally {
@@ -382,6 +399,22 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
 			},
 			context,
 		);
+		const selectTheme = async (choice: "eink" | "smeidu") => {
+			await page.server.host.root(
+				async (ctx) => {
+					for (const [key, value] of [
+						["smeidu.reframe.enabled", true],
+						["smeidu.reframe.ui-theme", choice],
+					] as const) {
+						const setting = await ctx.get(MyPreferences, { key });
+						await setting.set({ version: 1, value }, ctx);
+					}
+				},
+				context,
+				{ principal: page.as },
+			);
+		};
+		if (process.env.IA_THEMES) await selectTheme("eink");
 		await page.open(`/w/${store.pi}/${session}?app=pi.coding.app`);
 		await browser.settled("[data-coding-places]");
 		await browser.click("[data-coding-places] [data-coding-more]");
@@ -418,6 +451,21 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
 			assert.deepEqual(metrics, [false, 1, true, true, true, true]);
 			if (row === "[data-coding-rail-actions]") {
 				await browser.wait(`document.querySelector('[data-coding-rail-scroll]').scrollHeight>innerHeight`);
+				const overflowing = "[data-coding-sidebar] [data-ia-list-frame][data-overflow-y-end]";
+				await browser.settled(overflowing);
+				await browser.evaluate("document.activeElement?.blur()");
+				if (process.env.IA_SHOTS) await browser.screenshot(join(process.env.IA_SHOTS, "desktop-long-list.png"));
+				const fade = await browser.evaluate(`(() => {
+ const frame=document.querySelector('${overflowing}');
+ const list=frame.querySelector('[data-coding-rail-scroll]');
+ const toolbar=frame.querySelector('[data-coding-rail-actions]');
+ const style=getComputedStyle(frame,'::after');
+ const fadeEnd=frame.getBoundingClientRect().bottom-parseFloat(style.insetBlockEnd);
+ return [style.backgroundImage.startsWith('linear-gradient'),
+   Math.abs(fadeEnd-list.getBoundingClientRect().bottom)<1,
+   fadeEnd<=toolbar.getBoundingClientRect().top+0.5];
+ })()`);
+				assert.deepEqual(fade, [true, true, true], "overflow fade ends above the pinned toolbar");
 				const result = await browser.evaluate(`(()=>{
  const scroll=document.querySelector('[data-coding-rail-scroll]');
  const actions=document.querySelector('[data-coding-rail-actions]');
@@ -429,6 +477,7 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
  return [scroll.scrollTop>0,before.top===after.top,after.bottom>innerHeight-30,last.bottom<=after.top,clickable];
  })()`);
 				assert.deepEqual(result, [true, true, true, true, true]);
+				await browser.wait(`!document.querySelector('${overflowing}')`);
 			}
 			await browser.click("[data-coding-rail-collapse]");
 		}
@@ -438,13 +487,7 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
 		await browser.evaluate(`document.documentElement.style.setProperty('--titlebar-area-width','52px')`);
 		await browser.click("[data-coding-rail-actions] [data-coding-pi-settings=on]");
 		await browser.settled("[data-coding-rail-actions] [data-coding-pi-settings=off]");
-		if (process.env.IA_THEMES) {
-			await page.open("/?modal=pi.chrome.me/preferences");
-			await browser.settled("[data-reframe-switch]");
-			await browser.click("[data-reframe-switch]");
-			await browser.click("[data-rf-option=smeidu]");
-			await browser.wait('document.documentElement.dataset.rfTheme==="smeidu"');
-		}
+		if (process.env.IA_THEMES) await selectTheme("smeidu");
 		await browser.size(PHONE);
 		await page.open(`/w/${store.pi}/${session}?app=pi.coding.app`);
 		await browser.evaluate(`(()=>{const root=document.documentElement.style;
