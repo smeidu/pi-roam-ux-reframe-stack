@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { cp, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { it } from "node:test";
-import { BACKGROUND_CONTEXT as ctx, SelectionList, sessionOf, withTicks } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as ctx, SelectionList, sessionOf, until, withTicks } from "@earendil-works/pi-roam/v1";
 import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { WidgetKind } from "@earendil-works/pi-roam/v1/html-widgets";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation, ROOT_MAIN, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	DESKTOP,
 	ids,
@@ -23,6 +23,14 @@ import { Board, type BoardId, PinnedProjects } from "../contract.ts";
 import type { Snapshot } from "../model.ts";
 import { fixture } from "./fixture.ts";
 
+async function reveal(b: Awaited<ReturnType<typeof openPage>>["browser"], selector: string) {
+	// Crossing the phone breakpoint remounts the native pane. Scroll the current node,
+	// then require a real hit target before clicking, even after a drawer transition.
+	await b.wait(
+		`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()`,
+	);
+	await b.settled(selector);
+}
 it("opens a real project in an isolated Pi, persists a board and offers only its own sessions", async (t) => {
 	const { source, dir } = await fixture(t);
 	await pluginFacet(source, "worker", ctx);
@@ -44,7 +52,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		const store = await thingsStore(server.host, ctx);
 		const provider = await testModelProvider(
 			server,
-			{ workspace: store.pi, by: page.as, script: ["Draft received."] },
+			{ workspace: store.pi, by: page.as, script: ['[{"source":1,"text":"Private simulated summary."}]'] },
 			ctx,
 		);
 		const by = { kind: "plugin" as const, plugin: ids.plugin("test.maker") };
@@ -57,7 +65,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			{ workspace: project, kind: SessionWorkspace.name, name: "Editing", input, by },
 			ctx,
 		);
-		await store.makeWorkspace(
+		const outside = await store.makeWorkspace(
 			{ workspace: store.pi, kind: SessionWorkspace.name, name: "Outside the project", input, by },
 			ctx,
 		);
@@ -74,10 +82,10 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.settled(`[data-coding-session="${room}"]`);
 		const band = "[data-title-row=up] [data-pane-tabs][data-top-band]";
 		await b.settled(band);
-		const chatBand = await b.box(band);
-		const chatTab = await b.box(`${band} [data-pane-tab][data-active]`);
+		let chatBand = await b.box(band);
+		let chatTab = await b.box(`${band} [data-pane-tab][data-active]`);
 		await b.settled(`${band} [data-coding-add]`);
-		const chatAdd = await b.box(`${band} [data-coding-add]`);
+		let chatAdd = await b.box(`${band} [data-coding-add]`);
 		const checkHeader = async () => {
 			const tab = `${band} [data-pane-tab=overview][data-active]`;
 			const add = `${band} [data-pane-group-end] [data-ro-add]`;
@@ -135,6 +143,8 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		assert.match(await b.text(".ro-sessions"), /Editing/);
 		assert.doesNotMatch(await b.text(".ro-sessions"), /Outside/);
 		await b.click("[data-create-board]");
+		await reveal(b, "[data-ro-new]");
+		await b.click("[data-ro-new]");
 		await b.settled("[data-new-task]");
 		await b.settled(link);
 		await b.wait(`document.querySelector('[data-coding-level="${project}"] [data-ro-board]')`);
@@ -150,13 +160,88 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.enter();
 		await b.settled(".ro-task button");
 		await b.reload();
+		await reveal(b, "[data-ro-view=board]");
+		await b.click("[data-ro-view=board]");
 		await b.settled(".ro-task button");
 		assert.match(await b.text(".ro-task"), /Proofread/);
+		const occupied = await b.box('[data-stage="To do"]');
+		const emptyLane = await b.box('[data-stage="Done"]');
+		assert(occupied.width > emptyLane.width * 2);
+		assert(emptyLane.width > 50);
+
+		await reveal(b, "[data-ro-view=home]");
+		await b.click("[data-ro-view=home]");
+		await b.settled(".ro-lake");
+		await b.click("[data-ro-update]");
+		await b.settled(".ro-update");
+		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-generate]')`), false);
+		await b.click("[data-ro-board-only]");
+		await b.settled('[aria-label="Use model from"]');
+		await b.evaluate(
+			`(()=>{const s=document.querySelector('[aria-label="Use model from"]');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+		);
+		await b.settled("[data-ro-generate]");
+		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-summary]')`), false);
+		await reveal(b, "[data-ro-generate]");
+		await b.click("[data-ro-generate]");
+		await b.wait(`document.querySelector('.ro-update [role=alert], [data-ro-summary]')`);
+		assert.match(await b.text(".ro-update"), /Private simulated summary/);
+		await b.click("[data-ro-summary] button");
+		await b.settled('[data-ro-source="1"]');
+		await reveal(b, "[data-ro-reset]");
+		await b.click("[data-ro-reset]");
+		await b.click("[data-ro-scan]");
+		await b.settled("[data-ro-coverage]");
+		assert.match(await b.text("[data-ro-coverage]"), /1 of 1 sessions checked/);
+		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-generate]')`), false);
+		await reveal(b, ".ro-detail > button");
+		await b.click(".ro-detail > button");
+		await b.settled(".ro-lake");
+		const checkLayouts = async () => {
+			await b.settled("[data-ro-layout=kanban][aria-pressed=true]");
+			const mine = await b.box("[data-ro-mine]"),
+				layout = await b.box(".ro-layout");
+			assert(mine.x + mine.width < layout.x && layout.x - mine.x - mine.width < 16);
+			assert(Math.abs(mine.y + mine.height / 2 - layout.y - layout.height / 2) < 1);
+			assert(Math.abs(mine.height - layout.height) <= 2, `Layout ${layout.height}, Mine ${mine.height}`);
+			assert(
+				await b.evaluate(
+					`document.querySelector('.ro-overview').scrollWidth<=document.querySelector('.ro-overview').clientWidth`,
+				),
+			);
+		};
+		const checkActions = async (pinned: boolean) => {
+			await b.settled("[data-ro-new-session]");
+			assert.equal(await b.text("[data-ro-new-session]"), "");
+			assert(
+				await b.evaluate(
+					`!!document.querySelector('[data-ro-new-session][data-icon-button][aria-label="New Session"] svg')`,
+				),
+			);
+			assert.equal(
+				await b.evaluate(
+					`document.querySelectorAll('.ro-mode .ro-actions button[data-hierarchy=secondary][data-density=compact]').length`,
+				),
+				2,
+			);
+			const update = await b.box("[data-ro-update]"),
+				add = await b.box("[data-ro-new]");
+			assert.equal(update.y, add.y);
+			assert.equal(update.height, add.height);
+			assert(update.height >= 27 && update.height <= 36, `secondary action height ${update.height}`);
+			assert(update.x + update.width < add.x && add.x - update.x - update.width < 16);
+			if (pinned) {
+				const pins = await b.box(".ro-pins"),
+					tabs = await b.box(".ro-tabs");
+				assert(pins.y + pins.height <= Math.min(tabs.y, add.y));
+			}
+		};
 		const pin = ".ro-head [data-ro-pin]";
 		const checkUnpinned = async () => {
 			await b.settled(pin);
+			await checkActions(false);
 			assert.equal(await b.text(pin), "Pin decision");
-			assert.equal(await b.evaluate(`!!document.querySelector('.ro-pin')`), false);
+			assert.equal(await b.evaluate(`!!document.querySelector('section.ro-pin')`), false);
 			const button = await b.box(pin);
 			const sessionButton = await b.box("[data-ro-new-session]");
 			assert(button.x + button.width <= sessionButton.x);
@@ -218,6 +303,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await writeFile(join(dir, "waypoints.csv"), "Point,Distance (km)\nNorth pier,0\nLookout,3.5\n");
 		const editPins = "[data-ro-pin-item]";
 		await b.settled(editPins);
+		await reveal(b, editPins);
 		await b.click(editPins);
 		await b.settled(`[data-ro-choice="${widget}"]`);
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "chooser.png"));
@@ -225,6 +311,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.click(`[data-ro-choice="${widget}"]`);
 		await b.wait(`document.querySelector('.ro-pins')?.innerText.includes('Hiking time')`);
 		const chooseSession = async () => {
+			await reveal(b, editPins);
 			await b.click(editPins);
 			await b.settled(".ro-choose select");
 			await b.evaluate(
@@ -239,6 +326,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.settled(`[data-ro-choice="${notes}"]`);
 		await b.click(`[data-ro-choice="${notes}"]`);
 		await b.wait(`document.querySelector('.ro-pins')?.innerText.includes('Trail notes')`);
+		await reveal(b, editPins);
 		await b.click(editPins);
 		await b.settled(".ro-browse");
 		await b.click(".ro-browse");
@@ -250,7 +338,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.wait(`document.querySelector('.ro-pins')?.innerText.includes('waypoints.csv')`);
 		await b.reload();
 		await b.wait(`document.querySelectorAll('.ro-pins a').length===4`);
-		await b.settled(".ro-pins a");
+		await reveal(b, ".ro-pins a");
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "pinned.png"));
 		const returnToBoard = async () => {
 			await page.open(`/w/${store.pi}/${project}?app=pi.coding.app`);
@@ -307,19 +395,23 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			ctx,
 			{ principal: participant },
 		);
+		await reveal(b, ".ro-pins");
 		await b.click('.ro-pins [title="Hiking time"]');
 		await b.settled("[data-html-widgets-frame]");
 		await returnToBoard();
+		await reveal(b, ".ro-pins");
 		await b.click('.ro-pins [title="Trail notes"]');
 		await b.settled("[data-markdown-documents-view]");
 		await returnToBoard();
+		await reveal(b, ".ro-pins [data-pin=file] a");
 		await b.click(".ro-pins [data-pin=file] a");
 		await b.wait(
 			`document.querySelector('[data-files-file]')?.dataset.filesFile.endsWith('/waypoints.csv')&&document.querySelector('[data-files-status=shown]')`,
 		);
 		await returnToBoard();
 		await b.size(PHONE);
-		await b.settled(".ro-pin");
+		await b.settled("[data-pane-chip=overview]");
+		await reveal(b, ".ro-pin");
 		await b.click("[data-coding-rail-open]");
 		await b.settled(`[data-coding-drawer] ${link}`);
 		await b.click(`[data-coding-drawer] ${session}`);
@@ -327,7 +419,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.click("[data-coding-rail-open]");
 		await b.settled(`[data-coding-drawer] ${link}`);
 		await b.click(`[data-coding-drawer] ${link}`);
-		await b.settled(".ro-pin");
+		await reveal(b, ".ro-pin");
 		await b.wait(
 			`!document.querySelector('[data-coding-drawer]') && !document.querySelector('[data-coding-drawer-kept]')?.getAnimations().length`,
 		);
@@ -340,6 +432,8 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.settled("[data-pane-group-end] [data-ro-add]");
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "phone.png"));
 		assert.equal(await b.evaluate(`!!document.querySelector('.ro-needs,.ro-fold[open]')`), false);
+		await reveal(b, "[data-ro-view=board]");
+		await b.click("[data-ro-view=board]");
 		await b.click('[data-column="Done"]');
 		await b.wait(`!!document.querySelector('[data-stage="Done"][data-current]')`);
 		await b.evaluate(
@@ -351,9 +445,24 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			1,
 		);
 		await b.click('[data-column="To do"]');
-		await b.click(".ro-tabs button:nth-child(2)");
+		assert.equal(await b.evaluate(`document.querySelectorAll('.ro-mode [data-ro-view]').length`), 2);
+		await checkLayouts();
+		await b.click("[data-ro-mine][data-hierarchy=secondary]");
+		await b.click("[data-ro-layout=list]");
 		await b.settled(".ro-list input[type=checkbox]");
-		await b.click(".ro-tabs button");
+		await b.settled("[data-ro-layout=list][aria-pressed=true]");
+		await b.settled("[data-ro-view=board][aria-pressed=true]");
+		await b.settled("[data-ro-mine][aria-pressed=true]");
+		await b.click("[data-ro-layout=list]");
+		await b.settled("[data-ro-layout=list][aria-pressed=true]");
+		await b.click("[data-ro-view=home]");
+		await b.settled(".ro-lake");
+		assert(!(await b.evaluate(`!!document.querySelector('[data-ro-layout]')`)));
+		await b.click("[data-ro-view=board]");
+		await b.settled(".ro-list");
+		await b.click("[data-ro-layout=kanban]");
+		await b.settled("[data-ro-layout=kanban][aria-pressed=true]");
+		await b.click("[data-ro-mine][aria-pressed=true]");
 		await b.settled(".ro-board .ro-task button");
 		await b.click(".ro-task button");
 		const board = await b.evaluate<BoardId>(`document.querySelector('[data-ro-work]').dataset.roWork`);
@@ -361,12 +470,12 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.evaluate(
 			`(()=>{const s=document.querySelector('.ro-detail select[name=assignee]');s.value='agent:${room}';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
 		);
-		await b.settled(".ro-thread [data-ro-send]");
+		await reveal(b, ".ro-thread [data-ro-send]");
 		await b.wait(`!document.querySelector('.ro-thread textarea').matches(':disabled')`);
-		await b.settled(".ro-thread textarea");
+		await reveal(b, ".ro-thread textarea");
 		await b.type(".ro-thread textarea", "Draft one sentence.");
 		await b.wait(`document.querySelector('.ro-thread [data-ro-send]')?.innerText.includes('Send to')`);
-		await b.settled(".ro-thread [data-ro-send]");
+		await reveal(b, ".ro-thread [data-ro-send]");
 		await b.click(".ro-thread [data-ro-send]");
 		await b.wait(`document.querySelector('.ro-thread [data-entry=instruction]')?.innerText.includes('Sent to')`);
 		const target = await server.host.root(
@@ -384,11 +493,15 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		);
 		await b.size({ ...DESKTOP, height: 1080 });
 		await b.reload();
+		await reveal(b, "[data-ro-view=board]");
+		await b.click("[data-ro-view=board]");
 		await b.wait('document.querySelector(".ro-task")?.innerText.includes("Awaiting reply")');
 		for (const [title, stage] of [
 			["Check trail distances", 2],
 			["Collect route notes", 3],
 		] as const) {
+			await reveal(b, "[data-ro-new]");
+			await b.click("[data-ro-new]");
 			await b.click("[data-new-task]");
 			await b.settled("textarea[name=capture]");
 			await b.type("textarea[name=capture]", title);
@@ -399,10 +512,13 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			await b.settled(button);
 			await b.click(button);
 			await b.wait(`document.querySelector('${button}')?.getAttribute('aria-pressed')==='true'`);
+			await reveal(b, ".ro-detail > button");
 			await b.click(".ro-detail > button");
-			await b.settled("[data-new-task]");
+			await reveal(b, "[data-ro-new]");
 		}
 
+		await reveal(b, "[data-ro-new]");
+		await b.click("[data-ro-new]");
 		await b.type("[data-new-task]", "Confirm the meeting point");
 		await b.enter();
 		await b.settled(".ro-start");
@@ -419,19 +535,130 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			ctx,
 			{ principal: { kind: "worker", session: sessionOf(room) } },
 		);
-		await b.settled(".ro-log summary");
+		await reveal(b, ".ro-log summary");
 		await b.wait(`document.querySelector('.ro-needs')?.innerText.includes('Needs review')`);
 		assert.match(await b.text('[data-stage="In progress"]'), /Proofread/);
 		assert.equal(await b.evaluate(`!!document.querySelector('.ro-fold[open]')`), false);
+		await reveal(b, ".ro-session-fold summary");
 		await b.click(".ro-session-fold summary");
-		await b.settled(".ro-session-fold a");
+		await reveal(b, ".ro-session-fold a");
+		await reveal(b, ".ro-session-fold summary");
 		await b.click(".ro-session-fold summary");
+		await reveal(b, "[data-ro-view=home]");
+		await b.click("[data-ro-view=home]");
+		await b.settled(".ro-team button");
+		await b.click(".ro-team button");
+		await b.type("[name=update]", "The route is mapped. Can someone confirm the river crossing?");
+		await b.click(".ro-team button[type=submit]");
+		await b.settled(".ro-team article");
+		await b.click(".ro-call");
+		await b.settled(".ro-answer");
+		await b.settled(".ro-thread [data-ro-send]");
+		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "focus.png"));
+		await b.click(".ro-sky button");
+		await b.wait(`!document.querySelector('.ro-answer')`);
+		await b.click(".ro-detail > button");
+		await b.settled(".ro-call");
+		await b.click("[data-ro-update]");
+		await b.settled(".ro-update");
+		await b.click("[data-ro-scan]");
+		await b.settled("[data-ro-coverage]");
+		await b.evaluate(
+			`(()=>{const s=document.querySelector('[aria-label="Use model from"]');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+		);
+		assert.match(await b.text(".ro-next"), /Proofread/);
+		assert.match(await b.text("[data-ro-coverage]"), /1 with replies included/);
+		await b.click(".ro-evidence summary");
+		await reveal(b, ".ro-evidence input[type=checkbox]");
+		assert.equal(await b.evaluate(`document.querySelector('.ro-evidence input[type=checkbox]').checked`), true);
+		await b.click(".ro-evidence input[type=checkbox]");
+		await b.wait(`!document.querySelector('[data-ro-generate]')`);
+		await b.click(".ro-evidence input[type=checkbox]");
+		await b.click(".ro-evidence summary");
+		await reveal(b, "[data-ro-generate]");
+		await b.click("[data-ro-generate]");
+		await reveal(b, "[data-ro-summary]");
+		assert.match(await b.text("[data-ro-summary]"), /only cited board events/);
+		await reveal(b, "[data-ro-draft]");
+		await b.click("[data-ro-draft]");
+		await reveal(b, "[name=boardDigest]");
+		const draft = await b.evaluate<string>(`document.querySelector('[name=boardDigest]').value`);
+		assert.doesNotMatch(draft, /Private simulated summary/);
+		assert.match(draft, /Posted a check-in/);
+
+		await reveal(b, ".ro-detail > button");
+		await b.click(".ro-detail > button");
+		// An actual second attention item, a teammate asking for review without a handover.
+		const reviewId = await server.host.root(
+			async (c) => {
+				const ref = withTicks(await c.get(Board.contract, { workspace: project, thing: board }), "write");
+				assert(ref);
+				const revision = JSON.parse(ref.snapshot.value).revision;
+				await ref.change(
+					{ revision, command: { op: "add", title: "Check the walking time", due: "", note: "" } },
+					c,
+				);
+				const snap: Snapshot = JSON.parse(await until(ref.snapshot, (s) => JSON.parse(s).revision > revision, c));
+				const task = snap.tasks[0];
+				assert(task);
+				await ref.change(
+					{
+						revision: revision + 1,
+						command: {
+							op: "requestReview",
+							id: task.id,
+							recipient: page.as.person,
+							text: "Does the estimate include a break at the lookout?",
+						},
+					},
+					c,
+				);
+				return task.id;
+			},
+			ctx,
+			{ principal: participant },
+		);
+		await b.wait(`document.querySelectorAll('.ro-call').length===2`);
+		await b.evaluate(`document.querySelector('.ro-overview').scrollTop=0`);
+		await checkActions(true);
+		if (process.env.OVERVIEW_SHOTS) {
+			await b.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
+			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "briefing.png"));
+			await b.size(PHONE);
+			await b.settled(".ro-lake");
+			await b.wait(`document.querySelectorAll('.ro-call').length===2`);
+			await b.settled(".ro-call[data-topic=draft]");
+			await checkActions(true);
+			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "briefing-phone.png"));
+			await b.click(".ro-call[data-topic=draft]");
+			await b.settled(".ro-answer");
+			await b.settled(".ro-sky button");
+			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "focus-phone.png"));
+			await b.click(".ro-sky button");
+			await b.settled(".ro-review");
+			await b.click(".ro-detail > button");
+			await b.settled(".ro-lake");
+			await b.size({ ...DESKTOP, height: 1080 });
+		}
+		await reveal(b, "[data-ro-view=board]");
+		await b.click("[data-ro-view=board]");
+		await b.settled(".ro-board");
+		await checkLayouts();
+		await checkActions(true);
 		if (process.env.OVERVIEW_SHOTS) {
 			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "board.png"));
 			await b.size(PHONE);
 			await b.settled("[data-pane-chip=overview]");
-			await b.settled(".ro-pins a");
+			await reveal(b, "[data-ro-view=board]");
+			await b.click("[data-ro-view=board]");
+			await b.settled(".ro-board");
+			await b.click('[data-column="In progress"]');
 			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "board-phone.png"));
+			await b.click("[data-ro-layout=list]");
+			await b.settled(".ro-list");
+			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "list-phone.png"));
+			await b.click("[data-ro-layout=kanban]");
+			await b.settled('[data-column="In progress"][aria-pressed=true]');
 			await b.size({ ...DESKTOP, height: 1080 });
 			await b.settled("[data-pane-tab=overview]");
 		}
@@ -443,21 +670,71 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			await b.settled('[data-rf-option="smeidu"]');
 			await b.click('[data-rf-option="smeidu"]');
 			await b.wait('document.documentElement.dataset.rfTheme === "smeidu"');
+			// The themed rail has its own margin. Compare with the real Chat band in the same theme.
+			await page.open(`/w/${store.pi}/${outside}?app=pi.coding.app`);
+			await b.settled(`${band} [data-coding-add]`);
+			chatBand = await b.box(band);
+			chatTab = await b.box(`${band} [data-pane-tab][data-active]`);
+			chatAdd = await b.box(`${band} [data-coding-add]`);
 			await page.open(path);
+			await b.settled(".ro-lake");
+			await b.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
+			if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "briefing-ember.png"));
+			await reveal(b, "[data-ro-view=board]");
+			await b.click("[data-ro-view=board]");
 			await b.settled(".ro-board .ro-task button");
+			await reveal(b, "[data-ro-new]");
+			await b.click("[data-ro-new]");
 			await b.wait(`document.querySelectorAll(".ro-pins a").length===4`);
 			const palette = await b.evaluate(`(() => {
 				const bg = sel => getComputedStyle(document.querySelector(sel)).backgroundColor;
-				return [bg("[data-coding-sidebar]"), bg(".ro-capture"), bg(".ro-capture textarea"), bg(".ro-board .ro-task button")];
+				// Newer Ember paints the rail on ::before, with --ember-rail still the card surface.
+ const rail=document.querySelector('[data-coding-sidebar]');const gradient=getComputedStyle(rail,'::before').backgroundImage;
+ const surface=document.createElement('span');rail.append(surface);surface.style.backgroundColor='var(--ember-rail)';const paper=getComputedStyle(surface).backgroundColor;surface.remove();
+ return [gradient.includes('linear-gradient')?paper:bg("[data-coding-sidebar]"), bg(".ro-capture"), bg(".ro-capture textarea"), bg(".ro-board .ro-task button")];
 			})()`);
 			assert.deepEqual(palette, Array(4).fill("rgb(251, 243, 233)"));
 			if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "board-ember.png"));
 		}
+		if (process.env.REFRAME_COMPANION) {
+			await reveal(b, "[data-ro-new]");
+			await b.click("[data-ro-new]");
+		}
+		await reveal(b, "[data-ro-view=board]");
+		await b.click("[data-ro-view=board]");
+		await reveal(b, "[data-ro-view=home]");
+		await b.click("[data-ro-view=home]");
+		await reveal(b, ".ro-call[data-topic=person]");
+		await b.click(".ro-call[data-topic=person]");
+		await b.settled(".ro-review .ro-primary");
+		await b.click(".ro-review .ro-primary");
+		await b.settled("[name=feedback]");
+		await b.type("[name=feedback]", "Yes, including ten minutes at the lookout.");
+		await b.click(".ro-review button[type=submit]");
+		await b.wait(`!document.querySelector('.ro-review')`);
+		await b.click(".ro-detail > button");
+		await server.host.root(
+			async (c) => {
+				const ref = withTicks(await c.get(Board.contract, { workspace: project, thing: board }), "read");
+				assert(ref);
+				const snap: Snapshot = JSON.parse(ref.snapshot.value);
+				const task = snap.tasks.find((t) => t.id === reviewId);
+				assert.equal(task?.owner.person, participant.person);
+				assert.equal(task.stage, "To do");
+				assert(!task.review);
+				assert(!ref.snapshot.value.includes("Private simulated summary"));
+			},
+			ctx,
+			{ principal: participant },
+		);
+		await b.click("[data-ro-view=board]");
+		await reveal(b, ".ro-start");
 		await b.click(".ro-start");
 		await b.wait(
 			`document.querySelector('[data-stage="In progress"]')?.innerText.includes('Confirm the meeting point')`,
 		);
 		assert.equal(await b.evaluate(`document.querySelectorAll('[data-stage="In progress"] .ro-task').length`), 3);
+		await reveal(b, ".ro-log summary");
 		await b.click(".ro-log summary");
 		await b.settled(".ro-log .ro-end");
 		assert.match(await b.text(".ro-log"), /Since you left/);
@@ -470,44 +747,66 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "review.png"));
 		await b.click(".ro-log .ro-end");
 		await b.wait('!document.querySelector(".ro-log .ro-end")');
+		await reveal(b, ".ro-log summary");
 		await b.click(".ro-log summary");
+		await reveal(b, "[data-ro-new]");
+		await b.click("[data-ro-new]");
 		await b.type("[data-new-task]", "Unfinished title");
 		await b.click(".ro-needs summary");
 		await b.settled(".ro-attention");
 		await b.click(".ro-attention");
-		await b.settled("[data-entry=draft]");
+		await reveal(b, "[data-entry=draft]");
 		assert.match(await b.text("[data-entry=draft]"), /two kilometres/);
 		await b.type(".ro-thread textarea", "Looks good.");
+		await reveal(b, ".ro-detail h2 + button");
 		await b.click(".ro-detail h2 + button");
 		await b.settled(".ro-detail form [name=title]");
 		await b.type(".ro-detail form [name=instruction]", "Check spelling.");
 		await b.click(".ro-detail form [type=submit]");
-		await b.settled(".ro-thread textarea");
+		await reveal(b, ".ro-thread textarea");
 		assert.equal(await b.evaluate(`document.querySelector('.ro-thread textarea').value`), "Looks good.");
+		await reveal(b, ".ro-thread .ro-row button");
 		await b.click(".ro-thread .ro-row button");
-		await b.settled("[data-entry=comment]");
-		await b.settled(".ro-thread [data-ro-send]");
+		await reveal(b, "[data-entry=comment]");
+		await reveal(b, ".ro-thread [data-ro-send]");
 		await b.wait(`document.querySelector('[data-entry=comment]').innerText.includes('Looks good.')`);
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "conversation.png"));
+		await reveal(b, ".ro-task-state > button:nth-child(3)");
 		await b.click(".ro-task-state > button:nth-child(3)");
 		await b.wait(`document.querySelector('.ro-task-state > button:nth-child(3)').disabled`);
+		await reveal(b, ".ro-detail > button");
 		await b.click(".ro-detail > button");
 		await b.wait(`document.querySelector('[data-stage="Done"]').innerText.includes('Proofread')`);
 		assert.equal(await b.evaluate(`document.querySelector('[data-new-task]').value`), "Unfinished title");
 		assert.match(await b.text(".ro-pin"), /Hold publication/);
+		await reveal(b, editPins);
 		await b.click(editPins);
 		await b.settled(".ro-unpin");
 		await b.click(".ro-unpin");
 		await b.wait(`document.querySelectorAll('.ro-pins a').length===3`);
 		await b.settled(`[data-ro-choice="${widget}"]`);
 		assert.equal(await b.evaluate(`document.querySelector('[data-ro-choice="${widget}"]').disabled`), false);
+		await reveal(b, editPins);
 		await b.click(editPins);
 		assert.equal(await b.evaluate(`document.querySelector('[data-new-task]').value`), "Unfinished title");
+		await reveal(b, ".ro-pin button");
 		await b.click(".ro-pin button");
 		await b.settled("textarea[name=text]");
 		await b.evaluate(`document.querySelector('textarea[name=text]').value=''`);
 		await b.click(".ro-detail button[type=submit]");
 		await checkUnpinned();
+		assert.match(await b.text(".ro-history summary"), /Past decisions/);
+		await reveal(b, ".ro-history summary");
+		await b.click(".ro-history summary");
+		assert.match(await b.text(".ro-history"), /Hold publication/);
+		await reveal(b, "[data-ro-art]");
+		await b.click("[data-ro-art]");
+		await b.wait(`!document.querySelector('.ro-cover')&&document.querySelector('[data-plain]')`);
+		await b.reload();
+		await b.wait(`document.querySelector('[data-plain]')&&!document.querySelector('.ro-lake svg')`);
+		await reveal(b, "[data-ro-art]");
+		await b.click("[data-ro-art]");
+		await b.wait(`!!document.querySelector('.ro-lake svg')`);
 		const other = await store.make(
 			{ workspace: project, kind: Board.name, name: "Research tasks", input: {}, by },
 			ctx,
@@ -515,7 +814,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.settled(`[data-coding-thing="${other}"]`);
 		await b.click(`[data-coding-thing="${other}"]`);
 		await b.wait(`document.querySelector('.ro-head h2')?.innerText==='Overview board'`);
-		await b.settled("[data-ro-settings]");
+		await reveal(b, "[data-ro-settings]");
 		await checkHeader();
 		await checkUnpinned();
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "direct.png"));
@@ -576,6 +875,8 @@ it("shows an empty project to a viewer without offering creation", async (t) => 
 			false,
 		);
 		const thing = await store.make({ workspace: project, kind: Board.name, name: "Overview", input: {}, by }, ctx);
+		await reveal(b, "[data-ro-view=board]");
+		await b.click("[data-ro-view=board]");
 		await b.settled(".ro-work");
 		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-pin-item]')`), false);
 		const editor = await person(server, { name: "Author", in: [store.pi] }, ctx);
@@ -691,6 +992,8 @@ it("distinguishes assignment from explicit start, human acceptance and new sessi
 			);
 		await page.open(`/w/${store.pi}/${project}?app=pi.coding.app`);
 		const choose = async (title: string, label: string) => {
+			await reveal(b, "[data-ro-new]");
+			await b.click("[data-ro-new]");
 			await b.settled("[data-new-task]");
 			await b.click("[data-new-task]");
 			await b.settled("select[name=assignee]");
@@ -749,6 +1052,8 @@ it("distinguishes assignment from explicit start, human acceptance and new sessi
 		assert.equal(initial.thread?.length, 0);
 		assert.equal(initial.instruction, "Compare two routes\nSummarize the trade-offs and flag missing information.");
 		await b.reload();
+		await reveal(b, "[data-ro-view=board]");
+		await b.click("[data-ro-view=board]");
 		await b.settled(".ro-task button");
 		assert.match(await b.text(".ro-task"), /Not started/);
 		await count(1);
@@ -811,12 +1116,12 @@ it("distinguishes assignment from explicit start, human acceptance and new sessi
 		);
 		await b.wait(`document.querySelector('${progress}')?.innerText.includes('Needs input')`);
 		await b.click(`${progress} > button`);
-		await b.settled("[data-entry=question]");
+		await reveal(b, "[data-entry=question]");
 		await b.wait(`!!document.querySelector('.ro-thread [data-ro-send]')`);
 		await b.evaluate(`document.querySelector('.ro-thread textarea').scrollIntoView({block:'center'})`);
 		await b.type(".ro-thread textarea", "Yes, please.");
 		await b.wait(`document.querySelector('.ro-thread [data-ro-send]').innerText.includes('Send to')`);
-		await b.settled(".ro-thread [data-ro-send]");
+		await reveal(b, ".ro-thread [data-ro-send]");
 		await b.click(".ro-thread [data-ro-send]");
 		await b.wait(
 			`Array.from(document.querySelectorAll('[data-entry=instruction]')).filter(e=>e.innerText.includes('Sent to')).length===2`,
@@ -826,12 +1131,13 @@ it("distinguishes assignment from explicit start, human acceptance and new sessi
 			["Check the trail length", "Include walking time?", "Yes, please."],
 		);
 		await b.evaluate(`document.querySelector('.ro-detail > button').scrollIntoView()`);
-		await b.settled(".ro-detail > button");
+		await reveal(b, ".ro-detail > button");
 		assert(
 			await b.evaluate(
 				`document.querySelector('.ro-overview').scrollWidth<=document.querySelector('.ro-overview').clientWidth`,
 			),
 		);
+		await reveal(b, ".ro-detail > button");
 		await b.click(".ro-detail > button");
 		await b.size(DESKTOP);
 		await b.settled("[data-pane-tab=overview]");
@@ -865,6 +1171,8 @@ it("distinguishes assignment from explicit start, human acceptance and new sessi
 				ctx,
 			);
 		await b.reload();
+		await reveal(b, "[data-ro-new]");
+		await b.click("[data-ro-new]");
 		await b.settled("form [data-ro-load-sessions]");
 		await b.click("[data-new-task]");
 		await b.settled("select[name=assignee]");
@@ -890,6 +1198,12 @@ it("distinguishes assignment from explicit start, human acceptance and new sessi
 				const revision = JSON.parse(ref.snapshot.value).revision;
 				const command = { op: "offer" as const, id: offer.id, recipient: reader.person };
 				await assert.rejects(ref.change({ revision, command }, c));
+				await assert.rejects(
+					ref.change({ revision, command: { ...command, op: "requestReview", text: "Proofread" } }, c),
+				);
+				await assert.rejects(
+					ref.change({ revision, command: { op: "checkin", recipient: reader.person, text: "Help" } }, c),
+				);
 				await ref.change({ revision, command: { ...command, recipient: offer.owner.person } }, c);
 			},
 			ctx,
@@ -953,6 +1267,8 @@ it("accepts a long paragraph on a phone, Return adds a line, and the card label 
 		await page.open(`/w/${store.pi}/${project}?app=pi.coding.app`);
 		const box = "[data-new-task]";
 		const add = "[data-ro-task-form] [type=submit]";
+		await reveal(b, "[data-ro-new]");
+		await b.click("[data-ro-new]");
 		await b.settled(box);
 		const opening = "Compare the two routes to the lake.";
 		const paragraph = `${opening} Check how much shade each one offers, whether the bridges are accessible with a stroller and where families can refill water bottles. Note any seasonal closures and cite the source for each one.`;
@@ -994,7 +1310,7 @@ it("accepts a long paragraph on a phone, Return adds a line, and the card label 
 			{ principal: page.as },
 		);
 		await b.click(".ro-task > button");
-		await b.settled(".ro-detail h2 + button");
+		await reveal(b, ".ro-detail h2 + button");
 		await b.click(".ro-detail h2 + button");
 		await b.settled("[name=title]");
 		assert.equal(await b.evaluate(`!!document.querySelector('.ro-detail [name=note]')`), false);
@@ -1004,6 +1320,8 @@ it("accepts a long paragraph on a phone, Return adds a line, and the card label 
 		await b.click(".ro-detail [type=submit]");
 		await b.wait(`document.querySelector('.ro-detail h2')?.innerText==='Lake routes'`);
 		await b.reload();
+		await reveal(b, "[data-ro-view=board]");
+		await b.click("[data-ro-view=board]");
 		await b.settled(".ro-task > button");
 		await b.click(".ro-task > button");
 		await b.wait(
@@ -1017,13 +1335,15 @@ it("accepts a long paragraph on a phone, Return adds a line, and the card label 
 		await select(".ro-detail select");
 		await b.wait(`!!document.querySelector('.ro-thread [data-ro-send]')`);
 		await b.evaluate(`document.querySelector('.ro-thread [data-ro-send]').scrollIntoView({block:'center'})`);
-		await b.settled(".ro-thread [data-ro-send]");
+		await reveal(b, ".ro-thread [data-ro-send]");
 		await b.click(".ro-thread [data-ro-send]");
 		await b.wait(`document.querySelector('[data-entry=instruction]')?.innerText.includes('Sent to')`);
 		assert.equal((await snapshot()).tasks[0]?.brief?.instruction, `${paragraph}\n`);
 		await b.evaluate(`document.querySelector('.ro-detail > button').scrollIntoView()`);
-		await b.settled(".ro-detail > button");
+		await reveal(b, ".ro-detail > button");
 		await b.click(".ro-detail > button");
+		await reveal(b, "[data-ro-new]");
+		await b.click("[data-ro-new]");
 		await b.settled(box);
 		await b.type(box, paragraph);
 		await select("form select");
@@ -1085,13 +1405,14 @@ it("pins a canvas and offers an explicit file download without creating a sessio
 		await b.settled('.ro-pins a[title="Route sketch"]');
 		assert.match(await b.text(".ro-pins"), /Canvas/);
 		const download = '.ro-pins button[title="read me.txt"]:enabled';
-		await b.settled(download);
+		await reveal(b, download);
 		assert.match(await b.text(download), /Download file/);
 		await b.evaluate(
 			`(()=>{const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(!this.hasAttribute('download'))return click.call(this);document.body.dataset.download=String(!!this.getAttribute('href'))}})()`,
 		);
 		await b.click(download);
 		await b.wait(`document.body.dataset.download==='true'`);
+		await reveal(b, "[data-ro-pin-item]");
 		await b.click("[data-ro-pin-item]");
 		await b.settled(".ro-choose");
 		assert.equal(
@@ -1291,6 +1612,141 @@ it("pins a personal Overview in the sidebar with and without session pins", asyn
 			ctx,
 		);
 		await b.wait(`!document.querySelector('${shortcut}')`);
+		assert.deepEqual(b.errors, []);
+	} finally {
+		await page.close(ctx);
+	}
+});
+
+it("briefs across project sessions with no board, checks coverage and opens the cited evidence", async (t) => {
+	const { source, dir } = await fixture(t);
+	const page = await openPage(
+		{
+			plugins: [source, TEST_MODEL_PROVIDER],
+			viewport: PHONE,
+			as: async (server, c) => person(server, { name: "Editor", in: [(await thingsStore(server.host, c)).pi] }, c),
+			colorScheme: "light",
+		},
+		ctx,
+	);
+	const { browser: b, server } = page;
+	try {
+		const store = await thingsStore(server.host, ctx);
+		const by = { kind: "plugin" as const, plugin: ids.plugin("test.maker") };
+		const project = await store.makeWorkspace(
+			{ workspace: store.pi, kind: Project.name, name: "Field guide", input: { folder: dir }, by },
+			ctx,
+		);
+		const summary = JSON.stringify([
+			{
+				section: "outcomes",
+				source: 1,
+				also: [2],
+				text: "The riverside route is mapped. The field guide now includes distances for all six sections.",
+			},
+			{
+				section: "progress",
+				source: 3,
+				text: "The walking estimate is being checked against the new elevation profile.",
+			},
+			{
+				section: "attention",
+				source: 4,
+				text: "The bridge is closed. Choose a detour before publishing the route.",
+			},
+		]);
+		for (const [name, answer] of [
+			["Briefings", summary],
+			["Mapping", "The riverside route is mapped."],
+			["Editing", "Added distances for all six sections to the field guide."],
+			["Timing", "Checking the walking estimate against the new elevation profile."],
+			["Access", "The bridge is closed. Which detour should we publish?"],
+			["Outside", "NOT PART OF THIS PROJECT"],
+		] as const) {
+			const provider = await testModelProvider(
+				server,
+				{ workspace: store.pi, by: page.as, name: `Demo ${name}`, script: [answer] },
+				ctx,
+			);
+			const workspace = await store.makeWorkspace(
+				{
+					workspace: name === "Outside" ? store.pi : project,
+					kind: SessionWorkspace.name,
+					name,
+					input: { model: { provider, model: ids.model("faux-1"), thinking: "off" } },
+					by,
+				},
+				ctx,
+			);
+			if (name === "Briefings" || name === "Outside") continue;
+			await server.host.root(
+				async (c) => {
+					const ref = withTicks(
+						await c.get(AgentConversation, { session: sessionOf(workspace), conversation: ROOT_MAIN }),
+						"send",
+						"read",
+					);
+					assert(ref);
+					await ref.submit(
+						{ parts: ["Do not include this private input"], requestId: `sample-${name}`, whenBusy: "followUp" },
+						c,
+					);
+					await until(ref.view, (v) => JSON.stringify(v)?.includes(answer) ?? false, c);
+				},
+				ctx,
+				{ principal: page.as },
+			);
+		}
+		await page.open(`/w/${store.pi}/${project}?app=pi.coding.app`);
+		await reveal(b, "[data-ro-update]");
+		await b.click("[data-ro-update]");
+		await b.settled("[data-ro-scan]");
+		assert.match(await b.text("[data-ro-scan]"), /5 project sessions/);
+		await b.click("[data-ro-scan]");
+		await b.wait(
+			`!!document.querySelector('[data-ro-coverage]')||document.querySelector('.ro-ai')?.innerText.includes('changed')`,
+		);
+		assert(!(await b.text(".ro-ai")).includes("changed"));
+		await reveal(b, "[data-ro-coverage]");
+		assert.match(await b.text("[data-ro-coverage]"), /5 of 5 sessions checked/);
+		assert.match(await b.text("[data-ro-coverage]"), /4 with replies included/);
+		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-generate]')`), false);
+		await b.evaluate(
+			`(()=>{const s=document.querySelector('[aria-label="Use model from"]');s.selectedIndex=[...s.options].findIndex(x=>x.text.includes('Briefings'));s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+		);
+		await reveal(b, "[data-ro-generate]");
+		assert(!(await b.evaluate(`!!document.querySelector('[data-ro-summary]')`)));
+		assert.equal(
+			await b.evaluate(
+				`document.querySelector('.ro-evidence').textContent.includes('private input')||document.querySelector('.ro-ai').textContent.includes('Outside')`,
+			),
+			false,
+		);
+		if (process.env.OVERVIEW_SHOTS) {
+			await b.evaluate(`document.querySelector('.ro-overview').scrollTop=0`);
+			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "sources-phone.png"));
+		}
+		await reveal(b, "[data-ro-generate]");
+		await b.click("[data-ro-generate]");
+		await b.settled("[data-ro-summary]");
+		assert.match(await b.text("[data-ro-summary]"), /bridge is closed/);
+		assert.equal(await b.evaluate(`document.querySelectorAll('[data-ro-summary] button').length`), 4);
+		assert(
+			await b.evaluate(
+				`document.querySelector('.ro-overview').scrollWidth<=document.querySelector('.ro-overview').clientWidth`,
+			),
+		);
+		if (process.env.OVERVIEW_SHOTS) {
+			await b.evaluate(`document.querySelector('[data-ro-summary]').scrollIntoView({block:'center'})`);
+			await b.screenshot(join(process.env.OVERVIEW_SHOTS, "summary-phone.png"));
+		}
+		await b.click("[data-ro-summary] button");
+		await b.wait(`document.activeElement?.dataset.roSource==='1'`);
+		assert.match(await b.text('.ro-evidence [data-ro-source="1"]'), /riverside/);
+		await reveal(b, ".ro-evidence input");
+		await b.click(".ro-evidence input");
+		await b.wait(`!document.querySelector('[data-ro-summary]')`);
+		assert.match(await b.text("[data-ro-coverage]"), /1 excluded/);
 		assert.deepEqual(b.errors, []);
 	} finally {
 		await page.close(ctx);

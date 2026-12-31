@@ -1,8 +1,16 @@
 import { bool, defineFacet, obj } from "@earendil-works/pi-roam/v1";
 import { chord } from "@earendil-works/pi-roam/v1/worker";
-import { answered, defineTool, getThingWith, thingTools } from "@earendil-works/pi-roam/v1/worker/harness";
+import {
+	answered,
+	defineTool,
+	getThingWith,
+	HarnessPlugins,
+	thingTools,
+} from "@earendil-works/pi-roam/v1/worker/harness";
 import { Board, BoardId, Reply } from "./contract.ts";
-export default defineFacet((_host, self) => {
+import { digestWorker } from "./digest-worker.ts";
+export default defineFacet((host, self) => {
+	self.contribute(HarnessPlugins, [digestWorker(host)]);
 	thingTools(self, Board, {
 		description: "UX-reframe · Overview: reply to a person’s explicit ticket request in this session.",
 		tools: () => [

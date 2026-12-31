@@ -140,6 +140,7 @@ export function Discussion({
 	const [error, warn] = useState<string>();
 	const room = rooms.find((r) => r.id === t.agent);
 	const name = (id: SessionId) => rooms.find((r) => r.id === id)?.name ?? "Agent session";
+	const latest = t.brief?.answer ? t.thread?.findLastIndex((e) => e.kind === t.brief?.answer?.kind) : undefined;
 	const canSend = room && mine && t.stage !== "Done";
 	const finish = (_: string, error?: string) => {
 		warn(error);
@@ -149,19 +150,21 @@ export function Discussion({
 		<section className="ro-thread">
 			<h3>Conversation</h3>
 			{t.thread?.map((e, i) => (
-				<article key={`${e.at}-${i}`} data-entry={e.kind}>
+				<article key={`${e.at}-${i}`} data-entry={i === latest ? "shown" : e.kind}>
 					<div className="ro-row">
 						<strong>{"by" in e ? e.by.name : name(e.session)}</strong>
 						<small>
-							{e.kind === "comment"
-								? "Board comment"
-								: e.kind === "instruction"
-									? `${e.sent ? "Sent to" : "Unconfirmed ·"} ${e.session ? name(e.session) : "agent"}`
-									: e.kind === "saved"
-										? "Saved draft"
-										: e.kind === "question"
-											? "Question"
-											: "Draft"}
+							{e.kind === "review"
+								? "Team review"
+								: e.kind === "comment"
+									? "Board comment"
+									: e.kind === "instruction"
+										? `${e.sent ? "Sent to" : "Unconfirmed ·"} ${e.session ? name(e.session) : "agent"}`
+										: e.kind === "saved"
+											? "Saved draft"
+											: e.kind === "question"
+												? "Question"
+												: "Draft"}
 						</small>
 						{e.at && (
 							<small className="ro-end">
@@ -169,10 +172,10 @@ export function Discussion({
 							</small>
 						)}
 					</div>
-					<p className="ro-text">{e.text}</p>
+					{i === latest ? <small>Shown above</small> : <p className="ro-text">{e.text}</p>}
 				</article>
 			))}
-			{mine && t.stage !== "Done" && !t.reviewed && (t.brief?.answer?.kind === "draft" || t.reviewed === false) && (
+			{mine && t.stage !== "Done" && !t.reviewed && !t.brief?.answer && t.reviewed === false && (
 				<button type="button" className="ro-link" onClick={() => change({ op: "reviewed", id: t.id })}>
 					Mark reviewed
 				</button>

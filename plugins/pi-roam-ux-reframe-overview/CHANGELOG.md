@@ -1,3 +1,31 @@
+## [0.9.0]
+
+- **Update me** can now review completed assistant replies across the project, even without a shared board. It defaults to the last seven days. The model session selects the provider, not the scope of work.
+- Check which sessions were read, which were unavailable and how many replies were sampled. Inspect the excerpts and exclude sessions before sending. **Board only** and the no-AI activity list remain available.
+- Private briefings group outcomes, work in progress and items needing attention. Citations open the supporting excerpts or board activity. A response citing only board events despite supplied session evidence is flagged.
+
+Reviewing sessions uses your Read permissions and does not call a model. **Generate private briefing** sends the selected names, excerpts and board events to the chosen provider in one tool-free request. Charges may apply. Usage is recorded in the model session, not a chat message. Check the sources for sensitive information before sending.
+
+## [0.8.2]
+
+- **Briefing** and **Board** are the two main tabs. Under **Board**, switch between **Kanban View** and **List View** without leaving your tasks.
+- **Mine only** is a compact outline button next to the view switch. The filter stays active across layouts, and switching back to Kanban keeps the selected phone column.
+
+## [0.8.1]
+
+- Open a new session with the sidebar-style **+** in the project header. It keeps its **New Session** tooltip and accessible name. The **+** beside the Overview tab still opens the project’s New menu.
+- Pinned mini apps, documents, canvases and files now appear above **Briefing / Board / List**.
+- **Update me** and **New task** sit together as compact, outlined secondary buttons on desktop and phone.
+
+## [0.8.0]
+
+- **Briefing** opens first. See review requests, handovers, agent questions and drafts before the rest of the board. Choose **New task** when you need the composer. Hide illustrations for a quieter view.
+- **Board** gives populated stages more room. **List** keeps the compact checklist. Open a ticket in **Focus** and move through the queue without accepting, completing or sending anything.
+- **Ask a teammate to review** without handing over ownership. Post a team check-in, address it to someone, or revisit earlier decisions with their authors, reasons and source links. **Unpinning a decision now keeps it in shared history.**
+- **Update me** starts with a no-AI activity list. Choose a session’s provider and explicitly generate a private, source-linked briefing. No chat turn or tools. Session Send access is required, provider charges may apply, and usage is recorded. A team draft starts from board events only and is never posted automatically.
+
+Existing boards, ticket conversations, shared pins and personal sidebar shortcuts carry over. Tested with Pi Roam 1.12.0, standalone and with UX-reframe Sidebar and UI Themes.
+
 ## [0.7.0]
 
 - Open **⋯** on a project’s **Overview** row and choose **Pin to sidebar**. The project name and Overview icon appear in **Pinned**, above your pinned sessions. Open it even when the project is folded.

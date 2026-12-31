@@ -15,7 +15,7 @@ Four plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed 
 2. Review **IA + Sidebar Usability**, **UI Themes**, **Overview** and **Usage**, then install and apply. Plugins can access your Pi’s data. Only install sources you trust.
 3. Open **Coding** for the sidebar and click a project name for Overview. In **Your settings → Preferences → Appearance**, turn on **UX-reframe · UI Themes** and, if wanted, **UX-reframe · Usage**. Both switches start off. Usage is for Pi owners only.
 
-**Updating an existing stack?** Check for updates in **Plugins**, review the changes and apply them to the existing source. [What’s new in v0.7.0](https://github.com/smeidu/pi-roam-ux-reframe-stack/releases/tag/v0.7.0)
+**Updating an existing stack?** Check for updates in **Plugins**, review the changes and apply them to the existing source. [What’s new in v0.8.0](https://github.com/smeidu/pi-roam-ux-reframe-stack/releases/tag/v0.8.0)
 
 **Already installed one of these separately?** Don’t add a second copy of the same plugin. Keep your individual sources, or remove those sources in Plugins before installing the stack. Pi retains plugin data when a source is removed. The stack uses the same plugin IDs. On a shared Pi, check with teammates before switching.
 
@@ -49,25 +49,33 @@ pi-roam plugin install git:github.com/smeidu/pi-roam-ux-reframe-stack@main
 
 ### UI Themes
 
-[0.1.24 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-themes#install)
+[0.1.26 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-themes#install)
 
 Compare **opinionated Elanor**’s teal Send button, **E-ink style**’s Allo type and grayscale meters, the warm paper background in **smeidu’s choice**, and **Pineapple**’s pixel-art coast. Your choice follows your sign-in on this Pi without changing anyone else’s view.
 
-<a href="docs/screenshots/ui-themes-motion.webp?raw=true&v=070"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-themes/f401f92f38a68e6a1cbe9a3ca303444ddda7a228/docs/ui-themes-motion.webp"><img src="docs/screenshots/ui-themes.webp?v=070" alt="The same coastal walk conversation and sample Usage meters in all four themes. A miniature pineapple beside the fourth label previews Pi’s working indicator."></picture></a>
+<a href="docs/screenshots/ui-themes-motion.webp?raw=true&v=070"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-themes/4753df1ffc15a34fed5a3965f7d23306967947f0/docs/ui-themes-motion.webp"><img src="docs/screenshots/ui-themes.webp?v=070" alt="The same coastal walk conversation and sample Usage meters in all four themes. A miniature pineapple beside the fourth label previews Pi’s working indicator."></picture></a>
+
+**E-ink on Radius** — The charcoal machine header extends to the sidebar divider. A white active tab stands out against the graphite bar above the conversation.
+
+[![E-ink in a hosted browser, with a charcoal Studio Mac header, a graphite tab bar and a white Chat tab.](docs/screenshots/eink-header.webp)](docs/screenshots/eink-header.webp?raw=true)
 
 [Desktop and phone previews](plugins/pi-roam-ux-reframe-themes/README.md) · [New Chat in smeidu’s choice](plugins/pi-roam-ux-reframe-themes/docs/smeidu-new-chat.webp?raw=true)
 
 ### Overview
 
-[0.7.0 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
+[0.9.0 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
 
-**Personal shortcuts:** Open **⋯** on a project’s Overview row and choose **Pin to sidebar**. Your shortcut works even when the project is folded. It doesn’t create a board or change anyone else’s sidebar.
+Open a project in Coding. **Briefing** shows review requests, agent drafts and team check-ins without calling a model. Switch to **Board** for Kanban or List View, or open a ticket in **Focus** to review it. Marking a draft reviewed doesn’t complete the ticket.
 
-**Shared shortcuts:** On a board, use **Pin item** to keep up to 12 mini apps, Markdown documents, canvases or project files above the pinned decision. Pins don’t grant access. Board readers can see the relative paths of pinned files.
+[![Field guide on desktop and phone. Pinned apps and files sit above Briefing, where a teammate’s review request and an agent draft need attention.](docs/screenshots/overview.webp?v=080)](docs/screenshots/overview.webp?raw=true&v=080)
 
-[![Field guide on desktop and phone, with Hiking time, Pack list, Trail notes and waypoints.csv pinned above a decision, the ticket composer and the board.](docs/screenshots/overview.webp?v=070)](docs/screenshots/overview.webp?raw=true&v=070)
+[Kanban board](plugins/pi-roam-ux-reframe-overview/docs/board.png?raw=true) · [List on phone](plugins/pi-roam-ux-reframe-overview/docs/list-phone.png?raw=true) · [Focus](plugins/pi-roam-ux-reframe-overview/docs/focus.png?raw=true) · [Tasks, assignments and reviews](plugins/pi-roam-ux-reframe-overview/README.md#use-it)
 
-Assign a ticket to a person or a project session. Assigning a session doesn’t send it a message until you start it. **Needs you** collects questions and drafts for review. A reply doesn’t move a ticket to Done. [Workflow, permissions and costs](plugins/pi-roam-ux-reframe-overview/README.md#use-it)
+**Update me** lets you review recent project activity, even without a shared board. It defaults to the last seven days. Inspect the sources and exclude sessions before choosing **Generate private briefing**. Only that step sends the selected session names, reply excerpts and board events to your chosen model provider. Charges may apply. Check the citations against the original material.
+
+[Review sources](plugins/pi-roam-ux-reframe-overview/docs/sources-phone.png?raw=true) · [Example briefing](plugins/pi-roam-ux-reframe-overview/docs/summary-phone.png?raw=true) · [Permissions, sampling and costs](plugins/pi-roam-ux-reframe-overview/README.md#update-me)
+
+**Personal and shared pins:** Choose **⋯ → Pin to sidebar** on a project’s Overview row for a personal shortcut. On a shared board, editors can pin up to 12 mini apps, Markdown documents, canvases or project files. Pins don’t grant access. Board readers can see the relative paths of pinned files.
 
 ### Usage
 
@@ -84,7 +92,7 @@ Threads share a reading per account. If refreshes fail, the last reading can sta
 ## Updates and removal
 
 - Tested with **Pi Roam 1.12.0** and its standard built-in plugins. Other plugins replacing the same UI components can conflict.
-- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.7.0` instead. The stack updates as one source, not automatically with each standalone repository.
+- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.8.0` instead. The stack updates as one source, not automatically with each standalone repository.
 - Turn individual plugins off in **Plugins** and apply. To remove all four, remove the stack source.
 
 ## How the stack is built

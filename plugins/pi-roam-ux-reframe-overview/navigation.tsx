@@ -1,4 +1,4 @@
-import { IconButton } from "@earendil-works/elanor-react";
+import { IconButton, Tooltip } from "@earendil-works/elanor-react";
 import { mayMake, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -136,8 +136,25 @@ export function NewSession({ workspace }: { workspace: WorkspaceId }) {
 	const start = useStartSession();
 	if (held.kind !== "ready" || !mayMake(held.held.data.makes, SessionWorkspace)) return null;
 	return (
-		<button type="button" className="ro-primary" data-ro-new-session="" onClick={() => start(workspace)}>
-			New Session
-		</button>
+		<Tooltip.Root>
+			<Tooltip.Trigger
+				render={
+					<IconButton
+						density="compact"
+						hierarchy="tertiary"
+						aria-label="New Session"
+						data-ro-new-session=""
+						onClick={() => start(workspace)}
+					/>
+				}
+			>
+				<AddIcon />
+			</Tooltip.Trigger>
+			<Tooltip.Portal>
+				<Tooltip.Positioner side="bottom">
+					<Tooltip.Popup>New Session</Tooltip.Popup>
+				</Tooltip.Positioner>
+			</Tooltip.Portal>
+		</Tooltip.Root>
 	);
 }

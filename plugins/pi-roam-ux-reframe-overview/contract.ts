@@ -1,5 +1,6 @@
 import {
 	agentTool,
+	arr,
 	bool,
 	editor,
 	type IdOf,
@@ -7,10 +8,12 @@ import {
 	lit,
 	marked,
 	method,
+	nul,
 	obj,
 	opt,
 	PersonId,
 	participant,
+	Session,
 	SessionId,
 	type Static,
 	str,
@@ -19,6 +22,7 @@ import {
 	viewer,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
+import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { overview } from "./plugin.ts";
 
@@ -83,6 +87,14 @@ export type Pin = Static<typeof Pin>;
 export const Command = union([
 	obj({ op: lit("pinItem"), pin: Pin }),
 	obj({ op: lit("unpinItem"), pin: Pin }),
+	obj({ op: lit("checkin"), text, recipient: opt(PersonId) }),
+	obj({ op: lit("requestReview"), id: key, recipient: PersonId, text }),
+	obj({
+		op: lit("respondReview"),
+		id: key,
+		response: union([lit("accept"), lit("decline"), lit("finish"), lit("withdraw")]),
+		text: opt(text),
+	}),
 	obj({ op: lit("join") }),
 	obj({ op: lit("leave") }),
 	obj({ op: lit("add"), ...fields, assignment: opt(Assignment) }),
@@ -133,9 +145,39 @@ export type BoardId = IdOf<typeof Board>;
 export const BoardId = str<BoardId>();
 export const replyTool = agentTool(Board.name, "reply");
 // A personal watermark; it never changes the shared board or a session read mark.
+export const Plain = overview.mark("plain", bool(), false);
 export const Seen = overview.mark("seen", int({ min: 0 }), 0, { rises: true });
 export const BoardRows = overview.selection("boards", {
 	kinds: [Board],
 	depth: "here",
 	sort: [{ by: "madeAt", dir: "desc" }],
+});
+
+// A read on one session's worker. Only final assistant text leaves the worker.
+export const EvidencePage = obj({
+	count: int({ min: 0 }),
+	partial: bool(),
+	replies: arr(obj({ at: int({ min: 0 }), excerpt: str({ max: 1800 }) }), { max: 12 }),
+});
+export type EvidencePage = Static<typeof EvidencePage>;
+export const SessionEvidence = overview.remote("session-evidence", {
+	version: 1,
+	params: { session: SessionId },
+	hostAddress: ({ session }) => Session({ session }),
+	admission: obj({}),
+	methods: { collect: method(obj({ from: int({ min: 0 }), through: int({ min: 0 }) }), EvidencePage) },
+	ticks: { read: { gives: ["collect"] } },
+});
+export const digestLimit = 96000;
+// A single request, not a chat turn. The worker's Send capability is required.
+export const Digest = overview.remote("digest", {
+	version: 2,
+	params: { session: SessionId },
+	hostAddress: ({ session }) => Session({ session }),
+	admission: obj({}),
+	state: { choice: union([nul(), ModelChoice]) },
+	methods: {
+		summarize: method(obj({ choice: ModelChoice, sources: str({ min: 1, max: digestLimit }) }), str({ max: 14000 })),
+	},
+	ticks: { send: { gives: ["choice", "summarize"] } },
 });

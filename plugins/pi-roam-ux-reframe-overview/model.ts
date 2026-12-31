@@ -8,7 +8,7 @@ export type Entry =
 			at?: number;
 			text: string;
 			by: Member;
-			kind: "comment" | "instruction";
+			kind: "comment" | "instruction" | "review";
 			session?: SessionId;
 			request?: string;
 			sent?: boolean;
@@ -37,16 +37,19 @@ export type Task = {
 	stage: Stage;
 	owner: Member;
 	offer?: Member;
+	review?: { reviewer: Member; text: string; at: number; accepted?: boolean };
 	brief?: Brief;
 	saved?: { text: string; session: SessionId; by: Member; at: number };
 };
 export type Snapshot = {
 	pins?: Pin[];
+	checkins?: { by: Member; at: number; text: string; recipient?: Member }[];
+	decisions?: (Decision & { by: Member; at: number })[];
 	revision: number;
 	decision?: Decision & { by: Member; at: number };
 	members: Member[];
 	tasks: Task[];
-	activity: { at: number; by: string; what: string; person?: PersonId }[];
+	activity: { at: number; by: string; what: string; task?: string; person?: PersonId }[];
 };
 export const empty = (): Snapshot => ({ revision: 0, members: [], tasks: [], activity: [] });
 export type Mutation =
@@ -173,7 +176,8 @@ export function readBoard(data: string): Snapshot {
 	return board;
 }
 function start(t: Task, actor: Member, session: SessionId, request: string, instruction: string, at: number) {
-	if ((t.thread?.length ?? 0) > 198) reject("This conversation is full. Start a new ticket.");
+	if ((t.thread?.length ?? 0) > 198 - (t.review ? (t.review.accepted ? 1 : 2) : 0))
+		reject("This conversation is full. Start a new ticket.");
 	if (t.thread?.some((e) => e.kind === "instruction" && e.request === request)) deny();
 	t.agent = session;
 	t.brief = { session, request, instruction };
@@ -187,9 +191,10 @@ function detach(t: Task) {
 // Runs inside a single database transaction on a private copy. Human writes use
 // optimistic concurrency; agent replies match a specific pending turn instead.
 export function apply(board: Snapshot, m: Mutation, now: number) {
+	let task = "reply" in m ? m.reply.id : "id" in m.command ? m.command.id : undefined;
 	function log(by: string, what: string) {
 		board.revision++;
-		board.activity.unshift({ by, what, at: now, person: "actor" in m ? m.actor.person : undefined });
+		board.activity.unshift({ by, what, task, at: now, person: "actor" in m ? m.actor.person : undefined });
 		board.activity.length = Math.min(40, board.activity.length);
 	}
 	if ("reply" in m) {
@@ -237,6 +242,14 @@ export function apply(board: Snapshot, m: Mutation, now: number) {
 		if (a.kind === "unassigned") t.unassigned = true;
 	}
 	switch (c.op) {
+		case "checkin": {
+			if (c.recipient && (c.recipient === me || eligible?.person !== c.recipient)) deny();
+			board.checkins = [
+				{ by: actor, at: now, text: nonempty(c.text), recipient: eligible },
+				...(board.checkins ?? []),
+			].slice(0, 30);
+			return record(eligible ? `Checked in for ${eligible.name}` : "Posted a check-in");
+		}
 		case "pinItem":
 		case "unpinItem": {
 			if (!m.manage) deny();
@@ -256,6 +269,7 @@ export function apply(board: Snapshot, m: Mutation, now: number) {
 		case "pin": {
 			if (!m.manage) deny();
 			const text = c.decision.text.trim();
+			if (board.decision) board.decisions = [board.decision, ...(board.decisions ?? [])].slice(0, 30);
 			if (text) board.decision = { ...c.decision, text, by: actor, at: now };
 			else delete board.decision;
 			return record(text ? "Pinned a decision" : "Removed the decision");
@@ -274,21 +288,22 @@ export function apply(board: Snapshot, m: Mutation, now: number) {
 			const a = c.assignment;
 			const fields = details(c);
 			const request = a?.kind === "agent" ? a.request : undefined;
-			const task: Task = {
+			const added: Task = {
 				...fields,
 				id: request ? newTaskId(board.revision, request) : uuidv7(),
 				stage: "To do",
 				owner: actor,
 				thread: [],
 			};
-			if (a) assign(task, a);
+			if (a) assign(added, a);
+			task = added.id;
 			if (a?.kind === "agent") {
-				if (task.instruction === undefined) task.description ??= a.text?.trim();
-				if (request) start(task, actor, a.session, request, ticketText(task), now);
+				if (added.instruction === undefined) added.description ??= a.text?.trim();
+				if (request) start(added, actor, a.session, request, ticketText(added), now);
 			}
-			board.tasks.unshift(task);
+			board.tasks.unshift(added);
 			return record(
-				`${task.offer ? `Offered to ${task.offer.name}` : task.agent ? "Assigned to agent" : "Added"} · ${task.title}`,
+				`${added.offer ? `Offered to ${added.offer.name}` : added.agent ? "Assigned to agent" : "Added"} · ${added.title}`,
 			);
 		}
 	}
@@ -296,15 +311,61 @@ export function apply(board: Snapshot, m: Mutation, now: number) {
 	upgrade(t);
 	const note = (verb: string) => record(`${verb} · ${t.title}`);
 	const mine = t.owner.person === me;
+	// Keep the request and its resolution in the thread. Reserve enough space for
+	// a reviewer to finish and for the agent to return even on a busy ticket.
+	const reserve = (t.brief && !t.brief.answer ? 1 : 0) + (t.review ? (t.review.accepted ? 1 : 2) : 0);
+	const reviewLog = (message: string) => {
+		t.thread?.push({ kind: "review", at: now, by: actor, text: message });
+	};
+	if (c.op === "requestReview") {
+		if (
+			!mine ||
+			t.offer ||
+			t.review ||
+			t.stage === "Done" ||
+			t.unassigned ||
+			!eligible ||
+			eligible.person !== c.recipient ||
+			c.recipient === me
+		)
+			deny();
+		if ((t.thread?.length ?? 0) + reserve > 197) reject("Not enough room for a review on this ticket.");
+		t.review = { reviewer: eligible, text: nonempty(c.text), at: now };
+		reviewLog(`Asked ${eligible.name} to review: ${t.review.text}`);
+		return note(`Requested review from ${eligible.name}`);
+	}
+	if (c.op === "respondReview") {
+		const r = t.review;
+		if (!r || (c.response === "withdraw" ? !mine : r.reviewer.person !== me)) deny();
+		const action = c.response;
+		if ((action === "finish" && !r.accepted) || (action === "accept" && r.accepted)) deny();
+		const label = {
+			accept: "Accepted review",
+			decline: "Declined review",
+			finish: "Reviewed for owner",
+			withdraw: "Withdrew review request",
+		}[action];
+		const text = c.text?.trim();
+		if (action === "finish" && !text) reject("Leave feedback for the owner.");
+		reviewLog(text ? `${label}: ${text}` : label);
+		if (action === "accept") r.accepted = true;
+		else delete t.review;
+		return note(label);
+	}
+	if (t.review && (c.op === "assign" || c.op === "offer" || (c.op === "move" && c.stage === "Done")))
+		reject("Finish or withdraw the review request first.");
 	if (c.op === "comment") {
 		// Keep space for an outstanding reply. Never truncate existing work.
-		if ((t.thread?.length ?? 0) >= (t.brief && !t.brief.answer ? 199 : 200))
-			reject("This conversation is full. Start a new ticket.");
+		if ((t.thread?.length ?? 0) >= 200 - reserve) reject("This conversation is full. Start a new ticket.");
 		t.thread?.push({ at: now, by: actor, text: nonempty(c.text), kind: "comment" });
 		return note("Commented");
 	}
 	if (c.op === "reclaim") {
 		if (!m.manage || mine) deny();
+		if (t.review) {
+			reviewLog("Closed review during ownership recovery");
+			delete t.review;
+		}
 		assign(t, { kind: "me" });
 		t.owner = actor;
 		return note("Took ownership");

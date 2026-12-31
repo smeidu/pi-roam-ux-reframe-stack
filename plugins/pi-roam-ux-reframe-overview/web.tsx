@@ -1,3 +1,4 @@
+import { Button } from "@earendil-works/elanor-react";
 import { defineFacet, idOf, mayMake, sessionOf, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
@@ -22,9 +23,11 @@ import { markOf, reasonOf, SessionMark } from "@earendil-works/pi-roam/v1/web/se
 import { useState } from "react";
 import { Board, type BoardId, BoardView, messages, OverviewView, Sessions } from "./contract.ts";
 import { ProjectHost, projectHome } from "./hosting.tsx";
+import { empty } from "./model.ts";
 import { BoardIcon, NewSession, OverviewPane, ProjectLine } from "./navigation.tsx";
 import { overview } from "./plugin.ts";
 import { OverviewIcon, PinnedOverviews } from "./rail-pins.tsx";
+import { Update } from "./update.tsx";
 import { PinTarget, type Room, Work } from "./work.tsx";
 import "./overview.css";
 
@@ -178,6 +181,7 @@ function Dashboard({ create, ...view }: Props & { create: boolean }) {
 	const action = useAction();
 	const make = useMakeIn();
 	const [choice, choose] = useState("");
+	const [brief, show] = useState(false);
 	const own = list.kind === "ready" ? list.rows.filter((row) => row.from === null) : [];
 	const row = own.find((r) => r.thing === choice) ?? own[0];
 	if (row) {
@@ -201,11 +205,42 @@ function Dashboard({ create, ...view }: Props & { create: boolean }) {
 			</>
 		);
 	}
+	if (brief)
+		return (
+			<div className="ro-detail">
+				<button type="button" className="ro-link" onClick={() => show(false)}>
+					← Overview
+				</button>
+				<Update
+					workspace={workspace}
+					board={empty()}
+					needs={[]}
+					pending={false}
+					seen={0}
+					open={() => show(false)}
+				/>
+			</div>
+		);
 	return (
 		<div className="ro-split">
 			{sessions}
 			<section className="ro-empty">
-				<h3>Project work</h3>
+				<div className="ro-row">
+					<h3>Project work</h3>
+					{view.rooms.length > 0 && (
+						<div className="ro-actions ro-end">
+							<Button
+								type="button"
+								hierarchy="secondary"
+								density="compact"
+								data-ro-update=""
+								onClick={() => show(true)}
+							>
+								Update me
+							</Button>
+						</div>
+					)}
+				</div>
 				{list.kind === "failed" ? (
 					<ErrorLine text={list.error} />
 				) : list.kind === "loading" ? (

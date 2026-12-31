@@ -13,7 +13,8 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
-import { Board, type Command, replyTool } from "../contract.ts";
+import { clip, packet, parseSummary, spread, updates } from "../briefing.ts";
+import { Board, type Command, Digest, digestLimit, replyTool, SessionEvidence } from "../contract.ts";
 import {
 	apply,
 	cardPreview,
@@ -410,4 +411,211 @@ it("limits file pins to relative paths in the project", () => {
 	assert.equal(projectPath("/folder", "docs/a #1.txt"), "/folder/docs/a #1.txt");
 	for (const path of ["", ".", "..", "a/../b", "a//b", "./b", "/folder/readme", "C:/file", "folder\\file", "a\0b"])
 		assert.throws(() => projectPath("/folder", path));
+});
+it("separates a review from a handover, agent review, and completion", () => {
+	const { board, task, id, user, change } = fixture();
+	const editor = task.owner;
+	change({ op: "ask", session, id, request: "one", text: "Write the opening." });
+	const ask = { op: "requestReview", id, recipient: user.person, text: "Check the tone." } as const;
+	assert.throws(() => change(ask));
+	assert.throws(() => change(ask, user, user));
+	change(ask, editor, user);
+	assert.equal(task.offer, undefined);
+	assert.equal(task.owner, editor);
+	const response = { op: "respondReview", id, response: "accept" } as const;
+	assert.throws(() => change(response));
+	assert.throws(() => change({ ...response, response: "withdraw" }, user));
+	assert.throws(() => change({ op: "move", stage: "Done", id }));
+	assert.throws(() => change({ ...response, response: "finish", text: "Not ready" }, user));
+	change(response, user);
+	assert.throws(() => change(response, user));
+	apply(board, { reply: { id, request: "one", text: "Opening", kind: "draft" }, session }, 52);
+	change({ ...response, response: "finish", text: "Good tone." }, user);
+	assert.equal(task.review, undefined);
+	assert.equal(task.owner, editor);
+	assert.equal(task.stage, "In progress");
+	assert.equal(task.reviewed, undefined);
+	assert.equal(task.brief?.answer?.text, "Opening");
+	assert.equal(task.thread?.at(-1)?.text, "Reviewed for owner: Good tone.");
+	change(ask, editor, user);
+	change({ ...response, response: "decline" }, user);
+	assert.equal(task.review, undefined);
+	assert.equal(task.owner, editor);
+	change(ask, editor, user);
+	change({ ...response, response: "withdraw" });
+	assert.throws(() => change(response, user));
+});
+it("keeps bounded check-ins and past decisions with the author and source, without making agent decisions", () => {
+	const { board, task, user, change } = fixture();
+	const check = { op: "checkin", text: "Need help", recipient: user.person } as const;
+	assert.throws(() => change(check));
+	change(check, task.owner, user);
+	assert.equal(board.checkins?.[0]?.recipient?.person, user.person);
+	const pin = (text: string, manage = true) =>
+		apply(
+			board,
+			{
+				actor: task.owner,
+				manage,
+				revision: board.revision,
+				command: { op: "pin", decision: { text, source: session } },
+			},
+			95,
+		);
+	assert.throws(() => pin("Not allowed", false));
+	pin("Wait for review");
+	pin("Ready");
+	pin("");
+	assert.equal(board.decision, undefined);
+	assert.deepEqual(
+		board.decisions?.map((d) => d.text),
+		["Ready", "Wait for review"],
+	);
+	assert.equal(board.decisions?.[1]?.source, session);
+	assert.equal(board.decisions?.[1]?.by.person, task.owner.person);
+	for (let i = 0; i < 42; i++) {
+		pin(`Reason ${i}`);
+		change({ op: "checkin", text: `Update ${i}` });
+	}
+	assert.equal(board.decisions?.length, 30);
+	assert.equal(board.checkins?.length, 30);
+	assert.equal(board.activity.length, 40);
+});
+it("keeps periods explicit, caps sources and rejects malformed or uncited replies", () => {
+	const { board, task, change } = fixture();
+	task.note = "PRIVATE NOTES";
+	task.instruction = "FULL INSTRUCTION";
+	task.link = "https://example.org/secret";
+	change({ op: "checkin", text: "Watch for rain" });
+	const recent = updates(board, 1, "seen", 86400099);
+	assert.equal(recent.data.length, 1);
+	assert.equal(recent.data[0]?.excerpt, "Watch for rain");
+	assert.equal(updates(board, 0, "day", 86400099).data.length, 0);
+	const week = updates(board, 0, "week", 86400099);
+	assert.equal(week.data.length, 2);
+	assert.doesNotMatch(JSON.stringify(week.data), /PRIVATE|FULL|secret/);
+	for (let i = 0; i < 42; i++) change({ op: "checkin", text: "Update" });
+	assert(updates(board, 1, "seen", 101).partial);
+	assert(!updates(board, 40, "seen", 101).partial);
+	for (const input of ["not json", "[]", "[{}]", '[{"text":"Uncited","source":41}]', '[{"text":"","source":1}]'])
+		assert.equal(parseSummary(input, 40), undefined);
+	assert.deepEqual(parseSummary('[{"source":1,"text":"Review"}]', 1), [{ source: 1, text: "Review" }]);
+});
+it("balances session evidence without sending session IDs and validates cross-session citations", () => {
+	const inputs = Array.from({ length: 15 }, (_, n) => ({
+		id: `hidden-id-${n}`,
+		name: `Session ${n}`,
+		page: {
+			count: 12,
+			partial: false,
+			replies: Array.from({ length: 12 }, (_, i) => ({
+				at: 200 - i,
+				excerpt: `${i} started ${"…".repeat(1650)} final outcome`,
+			})),
+		},
+	}));
+	const packed = packet([], inputs);
+	assert(!packed.tooLarge && packed.sources.length <= digestLimit);
+	assert(!packed.sources.includes("hidden-id-"));
+	assert.equal(new Set(packed.extra.map((x) => x.session)).size, 15);
+	for (const input of inputs) {
+		const rows = packed.extra.filter((x) => x.id === input.id);
+		assert.match(rows[0]?.excerpt ?? "", /^0 started .*final outcome$/);
+		assert.match(rows.at(-1)?.excerpt ?? "", /^11 started/);
+	}
+	assert.deepEqual(spread([9, 8, 7, 6, 5], 3), [9, 7, 5]);
+	assert.deepEqual(spread([9, 8], 1), [9]);
+	assert(clip("☀️".repeat(100), 40).length <= 40);
+	const mixed = packet(
+		[],
+		inputs.map((v) => ({
+			...v,
+			page: { ...v.page, replies: v.page.replies.map((r) => ({ ...r, excerpt: "Done" })) },
+		})),
+	);
+	assert.equal(mixed.extra.length, 180);
+	assert(!mixed.tooLarge);
+	const row = { section: "outcomes", source: 2, also: [1, 3], text: "Both guides were checked." };
+	assert.deepEqual(parseSummary(JSON.stringify([row]), 3), [row]);
+	for (const invalid of [
+		{ section: "toString" },
+		{ also: [4] },
+		{ also: [0] },
+		{ also: [1.2] },
+		{ also: [1, 1, 1, 1, 1] },
+	])
+		assert.equal(parseSummary(JSON.stringify([{ ...row, ...invalid }]), 3), undefined);
+});
+it("private model call uses only confirmed sources, no tools or transcript; stale choice and worker calls fail", async (t) => {
+	const { source } = await install(t);
+	const pi = await testServer({ plugins: [source, TEST_MODEL_PROVIDER] }, context);
+	try {
+		const h = await testHarness(pi, { plugins: [source] }, context);
+		try {
+			const principal = await owner(pi, context);
+			const harness = await h.harness(context);
+			const root = await harness.durable.root(context);
+			h.respond([fauxAssistantMessage("Unrelated agent work")]);
+			await h.ask("Keep this out of the briefing", context);
+			const before = await root.entries({}, 100, undefined, context);
+			let calls = 0;
+			const sources = '[{"source":1,"event":"New task"}]';
+			const result = '[{"source":1,"text":"Only for requester"}]';
+			h.respond([
+				(prompt, options) => {
+					calls++;
+					assert(prompt.messages[0]?.role === "system" && !prompt.messages[0].toolsAdded?.length);
+					assert.equal(prompt.messages.length, 2);
+					assert.equal(prompt.messages[1]?.content, sources);
+					assert.equal(options?.cacheRetention, "none");
+					return fauxAssistantMessage(result);
+				},
+			]);
+			await h.host.root(
+				async (c) => {
+					const evidence = withTicks(await c.get(SessionEvidence, { session: h.session }), "read");
+					assert(evidence);
+					const collected = await evidence.collect({ from: 0, through: Date.now() + 5000 }, c);
+					assert.equal(collected.count, 1);
+					assert.equal(collected.replies[0]?.excerpt, "Unrelated agent work");
+					assert(!JSON.stringify(collected).includes("Keep this out"));
+					assert.equal((await evidence.collect({ from: 0, through: 1 }, c)).count, 0);
+					const past = Date.now() + 60000;
+					assert.equal((await evidence.collect({ from: past, through: past + 100 }, c)).count, 0);
+					const ref = withTicks(await c.get(Digest, { session: h.session }), "send");
+					assert(ref);
+					const choice = ref.choice.value;
+					assert(choice);
+					assert.equal(calls, 0);
+					await assert.rejects(ref.summarize({ choice: { ...choice, model: ids.model("stale") }, sources }, c));
+					assert.equal(calls, 0);
+					assert.equal(await ref.summarize({ choice, sources }, c), result);
+					assert.equal(calls, 1);
+				},
+				context,
+				{ principal },
+			);
+			await h.host.root(
+				async (c) => {
+					const evidence = withTicks(await c.get(SessionEvidence, { session: h.session }), "read");
+					assert(evidence);
+					await assert.rejects(evidence.collect({ from: 0, through: Date.now() }, c));
+					const ref = withTicks(await c.get(Digest, { session: h.session }), "send");
+					assert(ref);
+					const choice = ref.choice.value;
+					assert(choice);
+					await assert.rejects(ref.summarize({ choice, sources }, c));
+				},
+				context,
+				{ principal: { kind: "worker", session: h.session } },
+			);
+			assert.equal(calls, 1);
+			assert.deepEqual(await root.entries({}, 100, undefined, context), before);
+			assert.deepEqual(h.errors, []);
+		} finally {
+			await h.close(context);
+		}
+	} finally {
+		await pi.close(context);
+	}
 });
