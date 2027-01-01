@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-ux-reframe-overview",
-	"version": "0.11.0",
+	"version": "0.12.1",
 	"description": "A project briefing, adaptive board and focused reviews for people and agents in Pi Roam. Includes pinned resources, team check-ins and optional private updates.",
 	"keywords": [
 		"pi-roam-plugin"

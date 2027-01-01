@@ -234,11 +234,13 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 				assert(pins.y + pins.height <= Math.min(tabs.y, add.y));
 			}
 		};
-		const pin = ".ro-head [data-ro-pin]";
+		const pin = ".ro-head [data-ro-pin-item]",
+			decisionAction = ".ro-choose [data-ro-pin]";
 		const checkUnpinned = async () => {
 			await b.settled(pin);
 			await checkActions(false);
-			assert.equal(await b.text(pin), "Pin decision");
+			assert.equal(await b.text(pin), "Add/Edit Pins");
+			assert.equal(await b.evaluate(`!!document.querySelector('.ro-head [data-ro-pin],.ro-choose')`), false);
 			assert.equal(await b.evaluate(`!!document.querySelector('section.ro-pin')`), false);
 			const button = await b.box(pin);
 			const sessionButton = await b.box("[data-ro-new-session]");
@@ -252,10 +254,24 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.settled("[data-coding-rail-open]");
 		await checkUnpinned();
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "unpinned-phone.png"));
+		await b.click(pin);
+		await b.settled(decisionAction);
+		assert.equal(await b.text(decisionAction), "Pin a decision");
+		await b.settled(".ro-browse");
+		assert(
+			await b.evaluate(
+				`document.querySelector('.ro-overview').scrollWidth<=document.querySelector('.ro-overview').clientWidth`,
+			),
+		);
+		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "pin-menu-phone.png"));
+		await b.click(pin);
 		await b.size(DESKTOP);
 		await b.settled(band);
 		await b.settled(pin);
 		await b.click(pin);
+		await b.settled(decisionAction);
+		assert.equal(await b.text(decisionAction), "Pin a decision");
+		await b.click(decisionAction);
 		await b.settled("textarea[name=text]");
 		await b.type("textarea[name=text]", "Hold publication until the trail is verified.");
 		await b.click(".ro-detail button[type=submit]");
@@ -299,7 +315,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			ctx,
 		);
 		await writeFile(join(dir, "waypoints.csv"), "Point,Distance (km)\nNorth pier,0\nLookout,3.5\n");
-		const editPins = "[data-ro-pin-item]";
+		const editPins = pin;
 		await b.settled(editPins);
 		await reveal(b, editPins);
 		await b.click(editPins);
@@ -339,7 +355,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await reveal(b, ".ro-pins a");
 		assert(
 			await b.evaluate(
-				`Array.from(document.querySelectorAll('.ro-shortcut')).every(x=>getComputedStyle(x).backgroundColor==='rgb(255, 255, 255)')`,
+				`Array.from(document.querySelectorAll('.ro-pins a .ro-pin-cover'),x=>getComputedStyle(x.closest('.ro-shortcut')).backgroundColor==='rgb(255, 255, 255)'&&x.dataset.cover).join(',')==='clock,list,page,table'`,
 			),
 		);
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "pinned.png"));
@@ -717,7 +733,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			await b.wait(`document.querySelectorAll('.ro-pins a').length===4`);
 			assert(
 				await b.evaluate(
-					`Array.from(document.querySelectorAll('.ro-shortcut')).every(x=>getComputedStyle(x).backgroundColor==='rgb(255, 255, 255)')`,
+					`Array.from(document.querySelectorAll('.ro-pins a .ro-pin-cover'),x=>getComputedStyle(x.closest('.ro-shortcut')).backgroundColor==='rgb(255, 255, 255)'&&x.dataset.cover).join(',')==='clock,list,page,table'`,
 				),
 			);
 			if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "briefing-ember.png"));
@@ -833,8 +849,11 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await reveal(b, editPins);
 		await b.click(editPins);
 		assert.equal(await b.evaluate(`document.querySelector('[data-new-task]').value`), "Unfinished title");
-		await reveal(b, ".ro-pin button");
-		await b.click(".ro-pin button");
+		await reveal(b, pin);
+		await b.click(pin);
+		await reveal(b, decisionAction);
+		assert.equal(await b.text(decisionAction), "Edit decision");
+		await b.click(decisionAction);
 		await b.settled("textarea[name=text]");
 		await b.evaluate(`document.querySelector('textarea[name=text]').value=''`);
 		await b.click(".ro-detail button[type=submit]");

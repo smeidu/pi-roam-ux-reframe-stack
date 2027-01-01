@@ -1,14 +1,6 @@
 import { Button, SegmentedControl } from "@earendil-works/elanor-react";
 import { MyMarks, type PersonId, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import {
-	createPortal,
-	ErrorLine,
-	type Held,
-	useAction,
-	useHeld,
-	useLinks,
-	useSelection,
-} from "@earendil-works/pi-roam/v1/web";
+import { ErrorLine, type Held, useAction, useHeld, useLinks, useSelection } from "@earendil-works/pi-roam/v1/web";
 import type { SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, type ReactNode, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Assignee, Directory, inFlight, useDirectory } from "./assignment.tsx";
@@ -709,6 +701,8 @@ export function Work({
 				)}
 				<div className="ro-content" hidden={!!detail}>
 					<Pins
+						hasDecision={!!decision}
+						editDecision={editDecision}
 						target={detail ? null : pinTarget}
 						manage={!!manage}
 						workspace={workspace}
@@ -800,13 +794,6 @@ export function Work({
 										) : null}
 									</small>
 								</section>
-							) : !detail && manage && pinTarget ? (
-								createPortal(
-									<button type="button" className="ro-link" data-ro-pin="" onClick={editDecision}>
-										Pin decision
-									</button>,
-									pinTarget,
-								)
 							) : null}
 							<History board={board} rooms={rooms} />
 							{(!home || needs.length + resume.length > 0) && (

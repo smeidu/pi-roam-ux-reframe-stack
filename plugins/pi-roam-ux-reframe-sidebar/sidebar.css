@@ -140,7 +140,14 @@ a.ia-chip[data-ia-mac-home] {
 	background: transparent;
 	border: 0;
 	border-radius: 0;
-	color: white;
+	color: light-dark(#4b4a49, #f5f5f5);
+	--ia-home-dark: color-mix(in srgb, var(--semantic-color-background-canvas) 70%, #141414);
+	--ia-home-edge: color-mix(in srgb, var(--semantic-color-background-canvas) 89%, white);
+}
+html[data-rf-theme="pineapple"] a.ia-chip[data-ia-mac-home] {
+	/* Match the native switcher’s lagoon tint, not the lighter floating chat cards. */
+	--ia-home-dark: #111b1e;
+	--ia-home-edge: #203b41;
 }
 [data-ia-mac-home]::before {
 	content: "";
@@ -149,23 +156,18 @@ a.ia-chip[data-ia-mac-home] {
 	z-index: -1;
 	pointer-events: none;
 	border-radius: 50%;
-	border: 0.5px solid #fff3;
-	background: linear-gradient(
-		to bottom,
-		light-dark(rgb(30 12 0 / 17%), #ffffff24),
-		light-dark(rgb(30 12 0 / 24%), #ffffff17) 23%,
-		light-dark(rgb(30 12 0 / 22%), #ffffff1a) 78%,
-		light-dark(rgb(30 12 0 / 17%), #ffffff24)
-	);
+	/* Follow the title bar’s scheme, not the OS: Straight Edge has a dark Mac header. */
+	border: 0.5px solid light-dark(#ffffffdb, var(--ia-home-edge));
+	background-color: light-dark(#ffffffa6, var(--ia-home-dark));
 	box-shadow:
-		0 0.5px 4px #0000000c,
-		inset 0 0 2px #ffffff42;
+		0 7px 16px light-dark(#00000017, transparent),
+		inset 0 0 2px light-dark(#ffffffdb, transparent);
 }
 [data-ia-mac-home]:hover::before {
-	background-color: light-dark(#0001, #fff1);
+	background-image: linear-gradient(light-dark(#00000008, #fff1), light-dark(#00000008, #fff1));
 }
 [data-ia-mac-home]:active::before {
-	background-color: light-dark(#0003, #fff3);
+	background-image: linear-gradient(light-dark(#00000016, #fff3), light-dark(#00000016, #fff3));
 }
 [data-ia-mac-home]:focus-visible::before {
 	outline: 2px solid var(--semantic-color-text-primary);
@@ -174,7 +176,7 @@ a.ia-chip[data-ia-mac-home] {
 /* biome-ignore lint/correctness/noUnknownMediaFeatureName: prefers-reduced-transparency is a Media Queries Level 5 preference. */
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
 	[data-ia-mac-home]::before {
-		background: #454545;
+		background: light-dark(white, #454545);
 		border-color: currentColor;
 		box-shadow: none;
 	}

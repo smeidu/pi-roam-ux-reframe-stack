@@ -859,26 +859,135 @@
 	.ro-rail-row:has(.ro-nav[aria-current]):not(:hover) {
 	background: transparent;
 }
-/* Project shortcuts share the board's surface, not a second toolbar. */
+/* Reserve empty tracks: a solo pin is still an app-sized target. */
 .ro-pins {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
-	gap: 0.6rem;
-	margin-bottom: 0.85rem;
+	grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
+	gap: 0.4rem;
 }
 .ro-shortcut {
-	display: flex;
-	align-items: center;
-	min-width: 0;
-	border: 1px solid var(--line);
-	border-radius: 3px;
 	background: light-dark(#fff, var(--ro-card-paper));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+	border-radius: 0.65rem;
+	position: relative;
+	min-width: 0;
 }
-.ro-shortcut:has(a:hover),
-.ro-shortcut:has(button:enabled:hover) {
-	border-color: var(--blue);
+.ro-overview .ro-shortcut > :is(a, button:not(.ro-unpin), span) {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0.2rem;
+	width: 100%;
+	min-width: 0;
+	border: none;
+	border-radius: inherit;
+	background: none;
+	color: var(--ink);
+	text-align: center;
+	text-decoration: none;
 }
-.ro-overview .ro-shortcut :is(a, button:not(.ro-unpin)),
+.ro-overview .ro-shortcut > :is(a:hover, button:enabled:hover:not(.ro-unpin)) {
+	background: color-mix(in srgb, var(--ink) 5%, transparent);
+	text-decoration: none;
+}
+.ro-shortcut .ro-pin-cover + span {
+	max-width: 100%;
+	min-width: 0;
+}
+.ro-shortcut strong {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	font-size: 0.875rem;
+	font-weight: 550;
+	text-wrap: balance;
+	overflow: hidden;
+}
+.ro-shortcut a small {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	clip-path: inset(50%);
+	overflow: hidden;
+}
+.ro-shortcut > span,
+.ro-shortcut button small {
+	font-size: 0.8rem;
+	color: var(--sub);
+}
+.ro-overview .ro-shortcut .ro-unpin {
+	position: absolute;
+	inset: 0 0 auto auto;
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+}
+.ro-shortcut .ro-unpin svg {
+	font-size: 1.5rem;
+	border-radius: 50%;
+	background: var(--paper);
+	border: 1px solid var(--line);
+	color: var(--ink);
+}
+.ro-shortcut .ro-unpin:hover svg {
+	background: var(--ink);
+	color: var(--paper);
+}
+.ro-pin-cover {
+	display: block;
+	flex: none;
+	width: 4.25rem;
+	max-width: 100%;
+	aspect-ratio: 1;
+	border-radius: 23%;
+	overflow: hidden;
+	background: linear-gradient(150deg, #ffffff22, #0001), currentColor;
+	box-shadow:
+		0 1px 2px #131c3526,
+		0 4px 8px -4px #131c3540;
+}
+.ro-pin-cover svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.ro-pin-cover[data-cover="chart"] {
+	background: linear-gradient(150deg, #6257f5, #1257d9 65%, #168cd9);
+}
+.ro-pin-cover[data-cover="audio"] {
+	background: linear-gradient(145deg, #c652ba, #7032bf);
+}
+.ro-pin-cover[data-cover="list"] {
+	background: linear-gradient(145deg, #45c2b2, #00847b);
+}
+.ro-pin-cover[data-cover="clock"] {
+	background: linear-gradient(145deg, #ffba50, #fb603c);
+}
+.ro-pin-cover[data-cover="table"] {
+	background: linear-gradient(145deg, #4cbf80, #027e5a);
+}
+.ro-pin-cover[data-cover="picture"] {
+	background: linear-gradient(#73cfff, #d5faff);
+}
+.ro-pin-cover[data-cover="canvas"] {
+	background: #fff2d6;
+}
+.ro-pin-cover[data-cover="code"] {
+	background: #263048;
+}
+.ro-pin-cover:is([data-cover="page"], [data-cover="film"]) {
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	overflow: visible;
+	filter: drop-shadow(0 2px 2px #131c3526);
+}
+[data-rf-theme="eink"] .ro-pin-cover {
+	filter: grayscale(1);
+	box-shadow: none;
+}
 .ro-overview .ro-pick-items button,
 .ro-overview .ro-browse {
 	display: flex;
@@ -888,46 +997,27 @@
 	text-align: start;
 	padding: 0.6rem 0.8rem;
 }
-.ro-overview .ro-shortcut :is(a, button:not(.ro-unpin)) {
-	flex: 1;
-	background: none;
-	color: var(--ink);
-	border: none;
-	text-decoration: none;
+.ro-pick-items .ro-pin-cover {
+	width: 2.15rem;
 }
-.ro-shortcut span,
-.ro-pick-items span {
+.ro-pick-items span:not(.ro-pin-cover) {
 	display: grid;
 	min-width: 0;
 	gap: 0.08rem;
 }
-.ro-shortcut > span {
-	padding: 0.75rem;
-	color: var(--sub);
-}
-.ro-shortcut strong,
 .ro-pick-items strong {
 	font-size: 0.94rem;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-.ro-shortcut small,
 .ro-pick-items span small {
 	font-size: 0.81rem;
 }
-.ro-pins svg,
-.ro-choose button svg {
+.ro-choose button > svg {
 	font-size: 1.35rem;
 	flex: none;
 	color: var(--link);
-}
-.ro-shortcut .ro-unpin {
-	flex: 0 0 2.3rem;
-}
-.ro-shortcut .ro-unpin svg {
-	vertical-align: middle;
-	color: var(--sub);
 }
 .ro-choose {
 	display: grid;
@@ -950,12 +1040,18 @@
 }
 @container (max-width: 32rem) {
 	.ro-pins {
-		gap: 0.35rem;
-		grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+		gap: 0.25rem;
+		grid-template-columns: repeat(auto-fill, minmax(min(5.25rem, 100%), 1fr));
 	}
-	.ro-overview .ro-shortcut :is(a, button:not(.ro-unpin)) {
-		padding: 0.45rem;
-		gap: 0.35rem;
+	.ro-pins .ro-pin-cover {
+		width: 3.5rem;
+	}
+	.ro-shortcut .ro-pin-cover + span {
+		max-width: 100%;
+		min-width: 0;
+	}
+	.ro-shortcut strong {
+		font-size: 0.8125rem;
 	}
 	.ro-head-actions {
 		column-gap: 0.7rem;

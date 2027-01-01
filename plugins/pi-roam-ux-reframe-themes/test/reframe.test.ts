@@ -181,7 +181,7 @@ it("opts in, persists across reload, isolates people and responds to a second si
 	}
 });
 
-for (const theme of ["pineapple", "smeidu"]) {
+for (const theme of ["pineapple", "smeidu", "elanor"]) {
 	it(`${theme} keeps chat actions usable behind More and restores native controls`, async (t) => {
 		const source = await copyFixture(t);
 		// Use the real picker with two versioned labels, without signing in to a provider.
@@ -235,11 +235,14 @@ for (const theme of ["pineapple", "smeidu"]) {
 			await browser.click(toggle);
 			await browser.wait(active);
 			const tropical = theme === "pineapple";
-			await browser.click(`[data-rf-option="${theme}"]`);
-			await browser.wait(`document.documentElement.dataset.rfTheme==="${theme}"`);
+			const elanor = theme === "elanor";
+			if (!elanor) {
+				await browser.click(`[data-rf-option="${theme}"]`);
+				await browser.wait(`document.documentElement.dataset.rfTheme==="${theme}"`);
+			}
 			assert.equal(
 				await browser.evaluate("getComputedStyle(document.documentElement).colorScheme"),
-				tropical ? "dark" : "light",
+				tropical ? "dark" : elanor ? "light dark" : "light",
 			);
 			assert.equal(
 				await browser.text('[data-rf-option="elanor"] > span:last-child'),
@@ -279,9 +282,24 @@ for (const theme of ["pineapple", "smeidu"]) {
 				await expectShort("Astra");
 				await browser.wait('!document.querySelector("[data-providers-models]")');
 			}
+			const eye = "[data-rf-chat-toggle]";
+			const hideChat = async () => {
+				await browser.settled(eye);
+				await browser.click(eye);
+				await browser.wait(`document.querySelector("${eye}")?.getAttribute("aria-expanded")==="false"`);
+				assert.equal(
+					await browser.evaluate('getComputedStyle(document.querySelector("[data-message]")).visibility'),
+					"visible",
+				);
+			};
+			const chatVisible = `document.querySelector("${eye}")?.getAttribute("aria-expanded")==="true" && !document.querySelector("[data-rf-chat-hidden]")`;
+			if (tropical) await hideChat();
+			else assert.equal(await browser.evaluate(`!!document.querySelector("${eye}")`), false);
 			await browser.type("[data-message]", "I have a few hours to explore the island. Where should I go?");
+			if (tropical) assert.equal(await browser.evaluate('!!document.querySelector("[data-rf-chat-hidden]")'), true);
 			await browser.click("[data-composer-send]");
 			await browser.wait('document.querySelector("[data-rf-more=answer]")');
+			if (tropical) await browser.wait(chatVisible);
 			assert.equal(
 				await browser.evaluate(
 					'getComputedStyle(document.querySelector("[data-transcript]").parentElement).backgroundImage.includes("coast")',
@@ -315,8 +333,22 @@ for (const theme of ["pineapple", "smeidu"]) {
 			await browser.type("[data-message]", "What about lunch?");
 			assert.equal(
 				await browser.evaluate('getComputedStyle(document.querySelector("[data-composer-send]")).backgroundColor'),
-				tropical ? "rgb(255, 218, 116)" : "rgb(188, 69, 28)",
+				tropical ? "rgb(255, 218, 116)" : elanor ? "rgb(0, 108, 100)" : "rgb(188, 69, 28)",
 			);
+			if (tropical) {
+				await hideChat();
+				assert.equal(
+					await browser.evaluate(
+						'document.querySelector("[data-transcript-answer]").checkVisibility({visibilityProperty:true})',
+					),
+					false,
+				);
+				if (process.env.THEME_SHOTS)
+					await browser.screenshot(join(process.env.THEME_SHOTS, "pineapple-hidden.png"));
+				await browser.click(eye);
+				await browser.wait(chatVisible);
+				assert.match(await browser.text("[data-message]"), /What about lunch/);
+			}
 			const checkEmber = async () => {
 				const style = (selector: string, property: string) =>
 					browser.evaluate<string>(`getComputedStyle(document.querySelector("${selector}")).${property}`);
@@ -346,7 +378,9 @@ for (const theme of ["pineapple", "smeidu"]) {
 				const size = await browser.evaluate(`(async () => {
 					const pane = document.querySelector("[data-transcript]").parentElement;
 					const image = new Image();
-					image.src = getComputedStyle(pane).backgroundImage.split('"')[1];
+					const layers = getComputedStyle(pane).backgroundImage.split('"');
+					if (!layers[1]?.includes('waterfall')) throw new Error('Missing waterfall overlay');
+					image.src = layers[3];
 					await image.decode();
 					return [image.naturalWidth, image.naturalHeight];
 				})()`);
@@ -364,7 +398,7 @@ for (const theme of ["pineapple", "smeidu"]) {
 					if (process.env.THEME_SHOTS && width !== DESKTOP.width)
 						await browser.screenshot(join(process.env.THEME_SHOTS, `pineapple-${width}.png`));
 				}
-			} else {
+			} else if (!elanor) {
 				await checkEmber();
 				assert.match(
 					await browser.evaluate<string>(
@@ -374,7 +408,7 @@ for (const theme of ["pineapple", "smeidu"]) {
 				);
 			}
 			if (process.env.THEME_SHOTS) {
-				for (const id of tropical ? ["elanor", "eink", "pineapple"] : ["smeidu"]) {
+				for (const id of tropical ? ["eink", "pineapple"] : [theme]) {
 					await server.host.root(
 						async (ctx) => {
 							const pref = await ctx.get(MyPreferences, { key: ReframeTheme.name });
@@ -409,7 +443,11 @@ for (const theme of ["pineapple", "smeidu"]) {
 					return [Math.abs(t.left - m.right - (b.left - t.right)) < 1, Math.abs(b.top - t.top) < 1,
 						style.backgroundColor, style.color, style.paddingInline === getComputedStyle(thinking).paddingInline];
 				})()`);
-				const ink = tropical ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)";
+				const ink = elanor
+					? await browser.evaluate(`getComputedStyle(document.querySelector('[data-providers-thinking]')).color`)
+					: tropical
+						? "rgb(255, 255, 255)"
+						: "rgb(0, 0, 0)";
 				assert.deepEqual(control, [true, true, "rgba(0, 0, 0, 0)", ink, true]);
 			};
 			await inlineMore();
@@ -432,6 +470,21 @@ for (const theme of ["pineapple", "smeidu"]) {
 					true,
 				);
 			}
+			if (elanor) {
+				// Elanor must stay readable when the person switches Pi's native appearance.
+				for (const value of ["dark", "light"]) {
+					await server.host.root(
+						async (ctx) => {
+							const pref = await ctx.get(MyPreferences, { key: "pi.chrome.theme" });
+							await pref.set({ version: 1, value }, ctx);
+						},
+						context,
+						{ principal: page.as },
+					);
+					await browser.wait(`getComputedStyle(document.documentElement).colorScheme === "${value}"`);
+					await inlineMore();
+				}
+			}
 			await browser.size(PHONE);
 			await browser.wait('!document.querySelector("[data-rf-menu=session]")');
 			await browser.settled("[data-transcript-answer]");
@@ -442,31 +495,41 @@ for (const theme of ["pineapple", "smeidu"]) {
 			assert.equal(await browser.evaluate(`${answerFont}.fontSize`), "18px");
 			assert.equal((await browser.box("[data-standalone-phone-bar]")).y, 0);
 			assert.equal((await browser.box("[data-coding-rail-open]")).width, 58);
+			if (!elanor) {
+				assert.equal(
+					await browser.evaluate<string>(`${answerFont}.fontFamily`),
+					tropical
+						? '"UX-reframe Space Grotesk", system-ui, sans-serif'
+						: '"UX-reframe Roboto", system-ui, sans-serif',
+				);
+			}
+			if (tropical) await checkCoast(216, 380);
+			else if (!elanor) await checkEmber();
+			await expectShort("Astra");
+			await inlineMore();
 			assert.equal(
-				await browser.evaluate<string>(`${answerFont}.fontFamily`),
-				tropical
-					? '"UX-reframe Space Grotesk", system-ui, sans-serif'
-					: '"UX-reframe Roboto", system-ui, sans-serif',
+				await browser.evaluate('getComputedStyle(document.querySelector("[data-message]")).fontSize'),
+				"18px",
 			);
-			if (!tropical) {
-				await checkEmber();
-				await expectShort("Astra");
-				await inlineMore();
-			} else await checkCoast(216, 380);
+			assert.equal(
+				await browser.evaluate('getComputedStyle(document.querySelector("[data-rf-more=session]")).fontSize'),
+				"16px",
+			);
+			if (tropical) {
+				await hideChat();
+				await browser.click(eye);
+				await browser.wait(chatVisible);
+			}
 			if (process.env.THEME_SHOTS) await browser.screenshot(join(process.env.THEME_SHOTS, `${theme}-phone.png`));
 			await browser.click("[data-rf-more=answer]");
 			await browser.wait('document.querySelector("[data-rf-menu=answer] time")');
-			if (!tropical) {
+			if (theme === "smeidu") {
 				await browser.settled("[data-rf-menu=answer]");
 				assert.equal(
 					await browser.evaluate(
 						'getComputedStyle(document.querySelector("[data-rf-menu=answer]")).backgroundColor',
 					),
 					"rgb(255, 250, 246)",
-				);
-				assert.equal(
-					await browser.evaluate('getComputedStyle(document.querySelector("[data-message]")).fontSize'),
-					"18px",
 				);
 			}
 			await browser.click("[data-rf-menu=answer] [data-transcript-quote]");
@@ -1008,6 +1071,8 @@ it("Pineapple’s shoreline has a keyboard- and touch-accessible bottle and one 
 		await browser.wait(`!document.querySelector("${note}") && document.activeElement.matches("${bottle}")`);
 		assert.equal(await browser.evaluate(`document.querySelector("${crab}") === null`), true);
 
+		const landscape = 'getComputedStyle(document.querySelector("[data-transcript]").parentElement).backgroundImage';
+		assert.doesNotMatch(await browser.evaluate<string>(landscape), /waterfall/);
 		await motion("no-preference");
 		await browser.wait(`document.querySelector("${crab}")?.getAnimations().length === 1`);
 		assert.equal(
@@ -1024,7 +1089,7 @@ it("Pineapple’s shoreline has a keyboard- and touch-accessible bottle and one 
 		);
 		if (process.env.THEME_SHOTS) {
 			await browser.evaluate(
-				`(() => { const crossing = document.querySelector("${crab}").getAnimations()[0]; crossing.pause(); crossing.currentTime = crossing.effect.getComputedTiming().duration * .54; })()`,
+				`document.querySelector('.rf-runway').getAnimations({subtree:true}).forEach(a => { a.pause(); a.currentTime = 32400; })`,
 			);
 			await browser.screenshot(join(process.env.THEME_SHOTS, "crab.png"));
 		}

@@ -244,11 +244,47 @@ it("keeps Mac Home beside the selector and the footer on one line at default and
  const home=document.querySelector('[data-ia-mac-home]');
  const face=getComputedStyle(home,'::before');
  const r=home.getBoundingClientRect();
- return [face.borderRadius,face.pointerEvents,face.backgroundImage.includes('linear-gradient'),
+ return [face.borderRadius,face.pointerEvents,face.backgroundColor.startsWith('rgba(255, 255, 255'),
  getComputedStyle(home.querySelector('svg')).color,
  [r.left+1,r.right-1].every(x=>[r.top+1,r.bottom-1].every(y=>home.contains(document.elementFromPoint(x,y))))];})()`),
-			["50%", "none", true, "rgb(255, 255, 255)", true],
+			["50%", "none", true, "rgb(75, 74, 73)", true],
 		);
+		// The native controls follow the title-bar scheme, which can differ from the main pane.
+		assert.deepEqual(
+			await browser.evaluate(`(() => {
+ const home = document.querySelector('[data-ia-mac-home]');
+ const face = () => getComputedStyle(home, '::before').backgroundColor;
+ const light = face();
+ home.style.colorScheme = 'dark';
+ const dark = face();
+ const icon = getComputedStyle(home.querySelector('svg')).color;
+ home.style.removeProperty('color-scheme');
+ return [light.includes('rgba(255, 255, 255'), dark !== light, icon];
+})()`),
+			[true, true, "rgb(245, 245, 245)"],
+		);
+		if (process.env.IA_THEMES) {
+			for (const value of ["pineapple", "smeidu"]) {
+				await page.server.host.root(
+					async (ctx) => {
+						const pref = await ctx.get(MyPreferences, { key: "smeidu.reframe.ui-theme" });
+						await pref.set({ version: 1, value }, ctx);
+					},
+					context,
+					{ principal: page.as },
+				);
+				await browser.wait(`document.documentElement.dataset.rfTheme === "${value}"`);
+				const paint = await browser.evaluate(`(() => {
+ const home = document.querySelector('[data-ia-mac-home]');
+ const face = getComputedStyle(home, '::before');
+ return [face.backgroundColor, face.borderTopColor, face.backgroundImage, getComputedStyle(home.querySelector('svg')).color];
+})()`);
+				if (value === "pineapple")
+					assert.deepEqual(paint, ["rgb(17, 27, 30)", "rgb(32, 59, 65)", "none", "rgb(245, 245, 245)"]);
+				else assert.equal((paint as string[])[3], "rgb(75, 74, 73)");
+				if (process.env.IA_SHOTS) await browser.screenshot(join(process.env.IA_SHOTS, `mac-${value}.png`));
+			}
+		}
 		for (const width of ["", "299px", "298px", "280px", "245px", "0px"]) {
 			await browser.evaluate(
 				`document.querySelector('[data-coding-sidebar]').style.setProperty('--rail-width','${width}')`,
@@ -523,9 +559,8 @@ it("positions desktop and mobile host controls, keeps the phone footer clear of 
 				0,
 				46,
 				48,
-				6,
-				36,
-				6,
+				// UI Themes 0.1.29+ widens the visible face without changing the host hit region.
+				...(process.env.IA_THEMES ? [3, 38, 3] : [6, 36, 6]),
 				homeLeft - 8,
 				homeLeft - 8,
 				38,

@@ -27,7 +27,7 @@ In **Plugins → Add plugin**, enter this Git source, review it and apply the ch
 git:github.com/smeidu/pi-roam-ux-reframe-overview@main
 ```
 
-A Pi owner installs plugins. The `main` branch lets Pi Roam check for updates. Approve an available update in **Plugins**. For a fixed release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-overview@v0.11.0`. Tested with Pi Roam **1.12.0** and the built-in Coding, Files, Sessions, Agent harness, Pane layout and Workspaces plugins. The plugin identifier is `smeidu.reframe.overview`. The package is distributed through GitHub, not npm.
+A Pi owner installs plugins. The `main` branch lets Pi Roam check for updates. Approve an available update in **Plugins**. For a fixed release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-overview@v0.12.1`. Tested with Pi Roam **1.12.0** and the built-in Coding, Files, Sessions, Agent harness, Pane layout and Workspaces plugins. The plugin identifier is `smeidu.reframe.overview`. The package is distributed through GitHub, not npm.
 
 Already following `main`? Check for updates before adding a source. Do not install a second copy. If your source is pinned to an earlier release, remove the **plugin source** in Plugins, then add the source above. Do not delete the board. Your existing boards stay in their projects; the internal plugin ID is unchanged.
 
@@ -35,7 +35,7 @@ Already following `main`? Check for updates before adding a source. Do not insta
 
 1. In Coding, click a project name, choose **Overview** under the expanded project, or use **⋯ → Overview**. All three open the project pane, keeping the sidebar on desktop and the drawer on phones. A project with no board still has Overview. The folder icon folds and unfolds the tree.
 2. The **Overview** tab uses the same window header as Chat. **+** beside the tab opens Pi Roam’s New menu for that project. The **+** in the project header (**New Session**) opens the session composer. Both follow your permissions. You can already follow the project’s visible sessions and their live status.
-3. Choose **Create shared board** when you want to share work. The default board is part of the same Overview row. Use **Board settings** for sharing and management. Separately named boards keep their own links. Editors can [pin mini apps and files](#pin-mini-apps-and-files) or choose **Pin decision** beside **New Session** and optionally link a source. The decision panel appears only while a decision is pinned. To unpin, choose **Edit**, clear the text and save. This keeps the earlier decision in shared history. Source links don’t grant anyone session access.
+3. Choose **Create shared board** when you want to share work. The default board is part of the same Overview row. Use **Board settings** for sharing and management. Separately named boards keep their own links. Editors can [pin mini apps and files](#pin-mini-apps-and-files) or choose **Add/Edit Pins → Pin a decision** and optionally link a source. The decision panel appears only while a decision is pinned. To unpin, choose **Edit**, clear the text and save. This keeps the earlier decision in shared history. Source links don’t grant anyone session access.
 4. **Create.** Choose **New task**. Write or paste the whole instruction in **What should be done?** Use one paragraph or several (up to 16,000 characters total). Overview takes a short title from the opening text locally, without calling an agent. To rename the card without changing its instruction, open **Edit**. **+ Details** lets you add a due date and a web link. On phones, **Return** adds a line; tap **Add** to save. On desktop, **Enter** saves and **Shift + Enter** adds a line.
 5. **Assign.** Use the picker in the composer or on a card you own. Change it even on a completed ticket. If you have requested a team review, let the reviewer finish or withdraw the request first. Assignment alone never sends an agent a message.
 6. **Start.** **Start →** moves your own work to **Doing**. For an agent, use **Add & start** or open the ticket and choose **Start agent**. This sends the full instruction, plus reply routing, to the session. The card title is not added to the message. The attached link and due date stay on the board.
@@ -46,7 +46,7 @@ Already following `main`? Check for updates before adding a source. Do not insta
 
 ## Briefing, Board and Focus
 
-Pinned items sit above **Briefing**, **Board** and **Update me**. **Briefing** puts requests to you first. The counts come from the board and visible sessions, not an AI call. Open **Board** and switch between **Kanban View** for cards and **List View** for checkboxes. The **Mine only** filter applies to both layouts. With just one busy stage, its cards spread out and the empty stages stay available.
+The pinned app launcher sits above **Briefing**, **Board** and **Update me**. **Briefing** puts requests to you first. The counts come from the board and visible sessions, not an AI call. Open **Board** and switch between **Kanban View** for cards and **List View** for checkboxes. The **Mine only** filter applies to both layouts. With just one busy stage, its cards spread out and the empty stages stay available.
 
 Open a ticket in **Focus**. On a phone, swipe the queue horizontally or use **Next**. Next only navigates. **Mark reviewed** clears the draft reminder without completing or publishing the work. [Phone view](docs/focus-phone.png)
 
@@ -84,11 +84,13 @@ These shortcuts are personal, unlike the shared board pins below. They follow pr
 
 ## Pin mini apps and files
 
-Choose **Pin item** at the top of a shared board. Once you have a pin, the button reads **Edit pins**.
+The launcher shows a thumbnail above each name. Thumbnails are drawn locally from the name, item type and file extension. They are not live previews and do not run apps or read file contents.
+
+Choose **Add/Edit Pins** in the project header. **Pin a decision** becomes **Edit decision** when a decision is already pinned.
 
 - **Mini apps, Markdown documents and canvases:** Choose **This project** or a session, then select an item to pin it. The shortcut opens the original in Pi Roam and follows name changes.
 - **Files:** If the project has a folder, use **Choose project file** to pick a file. Check its relative path, then select **Pin file**. The shortcut opens the File pane in a visible project session. Without a visible session, the shortcut offers a download instead. If you move a file, pin its new path.
-- **Remove a shortcut:** Choose **Edit pins**, then **×** on the shortcut. This doesn’t delete the original or change the pinned decision.
+- **Remove a shortcut:** Choose **Add/Edit Pins**, then **×** on the shortcut. This doesn’t delete the original or change the pinned decision.
 
 Editors can pin up to 12 items per board. Everyone who can read the board can see the project-relative file paths. Pins don’t copy content or give anyone access. Each person opens the original with their own permissions.
 

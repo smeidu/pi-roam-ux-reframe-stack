@@ -1,3 +1,12 @@
+## [0.12.1]
+
+- **Add/Edit Pins** is the single pin control in the project header. Choose **Pin a decision** there, or **Edit decision** when one is already pinned. Decisions remain separate from the launcher’s item limit.
+
+## [0.12.0]
+
+- Shared pins now open from a compact app launcher above the Overview tabs. Each tile has a thumbnail and a label, with matching thumbnails in the item picker.
+- Thumbnails use the item’s name and type, not live previews. Displaying them never runs a mini app or reads file contents. Existing pins, permissions and sidebar shortcuts are unchanged.
+
 ## [0.11.0]
 
 - **Update me** is now a dedicated tab alongside **Briefing** and **Board**, including in projects without a board. Private reports still open in a results-only view.
