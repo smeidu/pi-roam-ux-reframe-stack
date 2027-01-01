@@ -27,7 +27,7 @@ In **Plugins → Add plugin**, enter this Git source, review it and apply the ch
 git:github.com/smeidu/pi-roam-ux-reframe-overview@main
 ```
 
-A Pi owner installs plugins. The `main` branch lets Pi Roam check for updates. Approve an available update in **Plugins**. For a fixed release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-overview@v0.10.1`. Tested with Pi Roam **1.12.0** and the built-in Coding, Files, Sessions, Agent harness, Pane layout and Workspaces plugins. The plugin identifier is `smeidu.reframe.overview`. The package is distributed through GitHub, not npm.
+A Pi owner installs plugins. The `main` branch lets Pi Roam check for updates. Approve an available update in **Plugins**. For a fixed release instead, use `git:github.com/smeidu/pi-roam-ux-reframe-overview@v0.11.0`. Tested with Pi Roam **1.12.0** and the built-in Coding, Files, Sessions, Agent harness, Pane layout and Workspaces plugins. The plugin identifier is `smeidu.reframe.overview`. The package is distributed through GitHub, not npm.
 
 Already following `main`? Check for updates before adding a source. Do not install a second copy. If your source is pinned to an earlier release, remove the **plugin source** in Plugins, then add the source above. Do not delete the board. Your existing boards stay in their projects; the internal plugin ID is unchanged.
 
@@ -46,7 +46,7 @@ Already following `main`? Check for updates before adding a source. Do not insta
 
 ## Briefing, Board and Focus
 
-Pinned items sit above the two tabs. **Briefing** puts requests to you first. The counts come from the board and visible sessions, not an AI call. Open **Board** and switch between **Kanban View** for cards and **List View** for checkboxes. The **Mine only** filter applies to both layouts. With just one busy stage, its cards spread out and the empty stages stay available.
+Pinned items sit above **Briefing**, **Board** and **Update me**. **Briefing** puts requests to you first. The counts come from the board and visible sessions, not an AI call. Open **Board** and switch between **Kanban View** for cards and **List View** for checkboxes. The **Mine only** filter applies to both layouts. With just one busy stage, its cards spread out and the empty stages stay available.
 
 Open a ticket in **Focus**. On a phone, swipe the queue horizontally or use **Next**. Next only navigates. **Mark reviewed** clears the draft reminder without completing or publishing the work. [Phone view](docs/focus-phone.png)
 
@@ -56,7 +56,7 @@ Open a ticket in **Focus**. On a phone, swipe the queue horizontally or use **Ne
 
 ## Update me
 
-Open **Update me**, check **Time range** and **Model**, then click **Create report**. Your private report replaces the form. Expand citations in place. **← Update me** returns to the same settings without another model call. No board is required.
+Open the **Update me** tab, check **Time range** and **Model**, then click **Create report**. Your private report replaces the form. Expand citations in place. **← Update me** returns to the same settings without another model call. No board is required.
 
 - **Time range** starts at **Last 24 hours**. Choose **Last 7 days**, **Last 30 days**, **All available history** or **Since** a known board timestamp after **Mark all seen**. Creating a report doesn’t mark anything seen.
 - **Model** preselects the project’s default (including inherited defaults) if available in a session where you have **Send** access. Otherwise choose an eligible model. With no default and just one option, that model is selected. If several sessions use the same model, you can change where usage is recorded. This does not change sources.
@@ -65,6 +65,8 @@ Open **Update me**, check **Time range** and **Model**, then click **Create repo
 Only **Create report** calls the model. The provider receives the selected session names, reply excerpts and timestamps, plus the numbered board activity, which can include names, ticket titles, decisions and short excerpts. Its billing and retention terms apply. No chat turn or tools. Usage and task metadata can be visible in the model session. Overview does not save the private briefing to the board or chat. Closing discards it; cancelling cannot recall an already sent request.
 
 Check **Outcomes & decisions**, **In progress** and **Needs attention** against their citations. Select a session citation to see the excerpt and open the session, or a board citation to find its event. Missing or invalid source numbers are rejected. Valid references do not guarantee accuracy or exhaustive coverage.
+
+**Project activity** shows the latest 40 board changes alongside the form, or below it on phones. The report range does not filter this list. Open a linked ticket directly or use **Mark all seen** for your own activity count. [Desktop](docs/report-tab.png) · [Phone](docs/report-tab-phone.png)
 
 [Update me](docs/update-phone.png) · [Session selection](docs/sources-phone.png) · [Example result](docs/summary-phone.png) — disposable project, simulated model, four sessions with replies and no board activity.
 
@@ -100,7 +102,7 @@ The [sample board](docs/overview.png) pins two mini apps (a hiking-time calculat
 
 ## What needs attention?
 
-**Needs you** collects questions, drafts, incoming offers, reminders and delivery problems. **Mark reviewed** is optional. **Mine only** includes work you delegated, offers to you and your review requests. Expand **Sessions** or **Project activity** below the board. **Mark all seen** updates your personal board mark, not someone else’s mark or session status.
+**Needs you** collects questions, drafts, incoming offers, reminders and delivery problems. **Mark reviewed** is optional. **Mine only** includes work you delegated, offers to you and your review requests. Expand **Sessions** below the board. Open the **Update me** tab for **Project activity**. **Mark all seen** updates your personal board mark, not someone else’s mark or session status.
 
 Session activity and failure indicators describe the session, which can also be doing other work. **Awaiting reply** means there is no ticket reply yet, not necessarily that the agent is running. The agent can use `smeidu__reframe__overview__board__reply` once per request to return a question or draft. If delivery is unconfirmed or no reply arrives, check the session before retrying.
 

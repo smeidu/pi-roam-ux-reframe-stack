@@ -192,8 +192,8 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.click("[data-ro-board-only]");
 		await b.settled("[data-ro-coverage]");
 		assert.match(await b.text("[data-ro-coverage]"), /0 sessions included/);
-		await reveal(b, ".ro-detail > button");
-		await b.click(".ro-detail > button");
+		await reveal(b, "[data-ro-view=home]");
+		await b.click("[data-ro-view=home]");
 		await b.settled(".ro-brief-heading");
 		const checkLayouts = async () => {
 			await b.settled("[data-ro-layout=kanban][aria-pressed=true]");
@@ -220,14 +220,14 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 				await b.evaluate(
 					`document.querySelectorAll('.ro-mode .ro-actions button[data-hierarchy=secondary][data-density=compact]').length`,
 				),
-				2,
+				1,
 			);
-			const update = await b.box("[data-ro-update]"),
+			const update = await b.box(".ro-tabs [data-ro-view=update]"),
+				board = await b.box("[data-ro-view=board]"),
 				add = await b.box("[data-ro-new]");
-			assert.equal(update.y, add.y);
-			assert.equal(update.height, add.height);
-			assert(update.height >= 27 && update.height <= 36, `secondary action height ${update.height}`);
-			assert(update.x + update.width < add.x && add.x - update.x - update.width < 16);
+			assert.equal(update.y, board.y);
+			assert(update.x >= board.x + board.width - 1);
+			assert.equal(await b.text("[data-ro-view=update]"), "Update me");
 			if (pinned) {
 				const pins = await b.box(".ro-pins"),
 					tabs = await b.box(".ro-tabs");
@@ -337,6 +337,11 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.reload();
 		await b.wait(`document.querySelectorAll('.ro-pins a').length===4`);
 		await reveal(b, ".ro-pins a");
+		assert(
+			await b.evaluate(
+				`Array.from(document.querySelectorAll('.ro-shortcut')).every(x=>getComputedStyle(x).backgroundColor==='rgb(255, 255, 255)')`,
+			),
+		);
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "pinned.png"));
 		const returnToBoard = async () => {
 			await page.open(`/w/${store.pi}/${project}?app=pi.coding.app`);
@@ -443,7 +448,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			1,
 		);
 		await b.click('[data-column="To do"]');
-		assert.equal(await b.evaluate(`document.querySelectorAll('.ro-mode [data-ro-view]').length`), 2);
+		assert.equal(await b.evaluate(`document.querySelectorAll('.ro-mode [data-ro-view]').length`), 3);
 		await checkLayouts();
 		await b.click("[data-ro-mine][data-hierarchy=secondary]");
 		await b.click("[data-ro-layout=list]");
@@ -533,7 +538,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			ctx,
 			{ principal: { kind: "worker", session: sessionOf(room) } },
 		);
-		await reveal(b, ".ro-log summary");
+		assert.equal(await b.evaluate(`!!document.querySelector(".ro-log")`), false);
 		await b.wait(`document.querySelector('.ro-needs')?.innerText.includes('Needs review')`);
 		assert.match(await b.text('[data-stage="In progress"]'), /Proofread/);
 		assert.equal(await b.evaluate(`!!document.querySelector('.ro-fold[open]')`), false);
@@ -561,6 +566,32 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.settled(".ro-update");
 
 		await b.settled("[data-ro-coverage]");
+		await b.settled("[data-ro-view=update][aria-pressed=true]");
+		assert.match(await b.text(".ro-log"), /Project activity/);
+		assert.equal(
+			await b.evaluate(`!!document.querySelector('.ro-session-fold,.ro-brief-heading,.ro-board,[data-ro-new]')`),
+			false,
+		);
+		await b.settled("[data-ro-generate]:enabled");
+		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "report-tab.png"));
+		assert((await b.box(".ro-log")).x > (await b.box(".ro-update")).x);
+		await b.size(PHONE);
+		await b.settled("[data-pane-chip=overview]");
+		await b.settled(".ro-brief-heading");
+		await b.click("[data-ro-view=update]");
+		await b.settled("[data-ro-generate]:enabled");
+		const form = await b.box(".ro-update");
+		assert((await b.box(".ro-log")).y >= form.y + form.height);
+		assert(
+			await b.evaluate(
+				`document.querySelector('.ro-overview').scrollWidth<=document.querySelector('.ro-overview').clientWidth`,
+			),
+		);
+		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "report-tab-phone.png"));
+		await b.size({ ...DESKTOP, height: 1080 });
+		await b.settled(".ro-brief-heading");
+		await b.click("[data-ro-view=update]");
+		await b.settled("[data-ro-generate]:enabled");
 		await b.wait(`document.querySelector('[aria-label="Model"] option:nth-child(2)')?.text.includes('faux-1')`);
 		await b.evaluate(
 			`(()=>{const s=document.querySelector('[aria-label="Model"]');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
@@ -588,8 +619,8 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		assert.doesNotMatch(draft, /Private simulated summary/);
 		assert.match(draft, /Posted a check-in/);
 
-		await reveal(b, ".ro-detail > button");
-		await b.click(".ro-detail > button");
+		await reveal(b, "[data-ro-view=home]");
+		await b.click("[data-ro-view=home]");
 		// An actual second attention item, a teammate asking for review without a handover.
 		const reviewId = await server.host.root(
 			async (c) => {
@@ -683,7 +714,16 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			await page.open(path);
 			await b.settled(".ro-brief-heading");
 			await b.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
+			await b.wait(`document.querySelectorAll('.ro-pins a').length===4`);
+			assert(
+				await b.evaluate(
+					`Array.from(document.querySelectorAll('.ro-shortcut')).every(x=>getComputedStyle(x).backgroundColor==='rgb(255, 255, 255)')`,
+				),
+			);
 			if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "briefing-ember.png"));
+			await b.click("[data-ro-view=update]");
+			await b.settled("[data-ro-generate]:enabled");
+			if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "report-ember.png"));
 			await reveal(b, "[data-ro-view=board]");
 			await b.click("[data-ro-view=board]");
 			await b.settled(".ro-board .ro-task button");
@@ -738,8 +778,8 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			`document.querySelector('[data-stage="In progress"]')?.innerText.includes('Confirm the meeting point')`,
 		);
 		assert.equal(await b.evaluate(`document.querySelectorAll('[data-stage="In progress"] .ro-task').length`), 3);
-		await reveal(b, ".ro-log summary");
-		await b.click(".ro-log summary");
+		await reveal(b, "[data-ro-view=update]");
+		await b.click("[data-ro-view=update]");
 		await b.settled(".ro-log .ro-end");
 		assert.match(await b.text(".ro-log"), /Since you left/);
 		// Even a second project without a board has its own link, alongside the project with a board.
@@ -751,8 +791,8 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "review.png"));
 		await b.click(".ro-log .ro-end");
 		await b.wait('!document.querySelector(".ro-log .ro-end")');
-		await reveal(b, ".ro-log summary");
-		await b.click(".ro-log summary");
+		await reveal(b, "[data-ro-view=board]");
+		await b.click("[data-ro-view=board]");
 		await reveal(b, "[data-ro-new]");
 		await b.click("[data-ro-new]");
 		await b.type("[data-new-task]", "Unfinished title");
@@ -1727,6 +1767,7 @@ it("briefs across project sessions with no board, checks coverage and opens the 
 		await reveal(b, "[data-ro-update]");
 		await b.click("[data-ro-update]");
 		await b.settled("[data-ro-generate]:enabled");
+		await b.settled("[data-ro-view=update][aria-pressed=true]");
 		await b.wait(`document.querySelectorAll('[aria-label="Model"] option').length===6`);
 		assert.equal(await b.evaluate(`document.querySelector('[aria-label="Time range"]').value`), "day");
 		assert.equal(

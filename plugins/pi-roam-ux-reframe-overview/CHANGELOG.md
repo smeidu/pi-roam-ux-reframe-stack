@@ -1,3 +1,9 @@
+## [0.11.0]
+
+- **Update me** is now a dedicated tab alongside **Briefing** and **Board**, including in projects without a board. Private reports still open in a results-only view.
+- **Project activity** now sits beside the report form, or below it on phones. One list combines the retained changes, ticket links and your personal **Mark all seen** control. The time range scopes the report, not this list.
+- Shared pins use solid white cards in light themes, with a matching dark surface in dark themes.
+
 ## [0.10.1]
 
 - **Create report** now replaces the setup form with the results. Expand citations in place, or use **← Update me** to return to the same time range, model and source selection without another model call.

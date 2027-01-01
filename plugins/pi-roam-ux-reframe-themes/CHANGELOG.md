@@ -1,3 +1,31 @@
+## [0.1.32]
+
+- **Pineapple** uses bundled Space Grotesk for UI, chat and the theme preview. Code stays in Roboto Mono.
+
+## [0.1.31]
+
+- **Straight Edge** is the new name for E-ink style. Existing selections and styling stay the same.
+- **Roundacotta** is the new name for smeidu’s choice. Existing selections and styling stay the same.
+- **Pineapple** uses white dots for the composer’s More menu.
+
+## [0.1.30]
+
+- **E-ink style** removes the active pane tab’s top line, keeping its black underline, side divider and keyboard focus outline.
+
+## [0.1.29]
+
+- All four themes now share E-ink’s mobile typography and top-header spacing, including the wider standalone sidebar button and the Sidebar plugin’s shared Radius header adjustments. Desktop styling is unchanged.
+
+## [0.1.28]
+
+- **E-ink style** restores the standard top header in standalone mobile browsers. Larger phone text and the wider sidebar button remain.
+- With the Sidebar plugin, the shared Radius header has a wider sidebar outline and more space before the status dot. Host tap targets stay in place.
+
+## [0.1.27]
+
+- **E-ink style** increases phone text to 18px for conversations and the composer, 16px for secondary controls and 14px for small labels at default scale.
+- Standalone mobile browsers now have a charcoal bottom bar with a 58px-wide sidebar button and 19px side insets. Shared Radius and native host headers remain at the top.
+
 ## [0.1.26]
 
 - **E-ink style** uses graphite in the main shared browser header, next to the charcoal machine area. The active tab stays white; the other tabs and header controls use light ink. The sidebar, phone, and forced-colors treatments are unchanged.

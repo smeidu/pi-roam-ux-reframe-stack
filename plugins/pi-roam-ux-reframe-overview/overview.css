@@ -629,14 +629,6 @@
 	border-top: 1px solid var(--line);
 	padding-top: 0.6rem;
 }
-.ro-log > .ro-entry {
-	display: flex;
-	justify-content: space-between;
-	flex-wrap: wrap;
-	gap: 0.2rem;
-	border-top: 1px solid var(--line);
-	padding-block: 0.55rem;
-}
 @container (max-width: 46rem) {
 	.ro-split {
 		grid-template-columns: minmax(0, 1fr);
@@ -880,7 +872,7 @@
 	min-width: 0;
 	border: 1px solid var(--line);
 	border-radius: 3px;
-	background: var(--ro-card-paper);
+	background: light-dark(#fff, var(--ro-card-paper));
 }
 .ro-shortcut:has(a:hover),
 .ro-shortcut:has(button:enabled:hover) {
@@ -1148,11 +1140,57 @@
 .ro-overview .ro-ai input[type="checkbox"] {
 	width: auto;
 }
-.ro-detail:has(.ro-update) {
-	margin-inline: auto;
+.ro-report-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.6rem;
+	align-items: start;
+	padding-block: 0.5rem;
 }
-.ro-update {
-	margin-top: 1rem;
+.ro-report-layout .ro-detail {
+	min-width: 0;
+	width: 100%;
+}
+.ro-log {
+	border-top: 1px solid var(--line);
+	padding-top: 1rem;
+}
+.ro-log article {
+	border-bottom: 1px solid var(--line);
+	padding-block: 0.7rem;
+}
+.ro-log article small,
+.ro-log > small {
+	display: block;
+}
+.ro-log article p {
+	margin-block: 0.25rem;
+}
+.ro-log .ro-row {
+	gap: 0.5rem;
+	min-height: 2.15rem;
+}
+.ro-log .ro-row small {
+	font-weight: 400;
+}
+.ro-report-layout:has([data-ro-summary]) .ro-log {
+	display: none;
+}
+@container (min-width: 48rem) {
+	.ro-report-layout:has(.ro-log):not(:has([data-ro-summary])) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+		gap: clamp(22px, 4cqw, 60px);
+	}
+	.ro-report-layout .ro-log {
+		border-top: none;
+		border-inline-start: 1px solid var(--line);
+		padding: 0 0 0 clamp(18px, 3cqw, 40px);
+	}
+}
+.ro-report-layout:has(.ro-log) .ro-update > h3 {
+	display: flex;
+	align-items: center;
+	min-height: 2.15rem;
 }
 .ro-update article {
 	padding-top: 0;
@@ -1249,21 +1287,16 @@
 		min-height: 2rem;
 	}
 	.ro-mode {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
 		gap: 0.25rem;
 		margin-bottom: 0.55rem;
 	}
 	.ro-mode .ro-tabs {
-		grid-column: 1 / -1;
-		grid-row: 2;
+		max-width: 100%;
+		flex-wrap: wrap;
 	}
 	.ro-mode .ro-tabs button {
-		flex: 1;
-	}
-	.ro-mode .ro-actions {
-		justify-self: end;
-		margin-block-start: 0.4rem;
+		white-space: nowrap;
+		padding-inline: 0.45rem;
 	}
 	.ro-brief-heading {
 		margin-bottom: 0.55rem;
@@ -1425,7 +1458,6 @@
 }
 
 /* Keep the settings, source permissions and check-in draft mounted behind the report. */
-.ro-detail:has([data-ro-summary]) > button.ro-link,
 .ro-update:has([data-ro-summary]) > :not(.ro-ai),
 .ro-ai:has([data-ro-summary]) > :not([data-ro-summary], [data-ro-back]) {
 	display: none;

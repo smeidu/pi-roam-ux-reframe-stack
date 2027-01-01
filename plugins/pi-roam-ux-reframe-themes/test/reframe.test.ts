@@ -89,7 +89,7 @@ it("opts in, persists across reload, isolates people and responds to a second si
 		);
 		await browser.wait(`${scheme} === "dark"`);
 		const nativeCanvas = await browser.evaluate(canvas);
-		assert.equal(await browser.text('[data-rf-option="eink"] > span:last-child'), "E-ink style");
+		assert.equal(await browser.text('[data-rf-option="eink"] > span:last-child'), "Straight Edge");
 		await browser.click('[data-rf-option="eink"]');
 		await browser.wait(`${skin} === "eink"`);
 		assert.equal(await browser.evaluate(canvas), "#f5f5f3");
@@ -101,6 +101,8 @@ it("opts in, persists across reload, isolates people and responds to a second si
 			),
 			true,
 		);
+		const label = await browser.evaluate(`document.querySelector('[data-rf-option="smeidu"]').textContent`);
+		assert.match(String(label), /Roundacotta/);
 		await browser.click('[data-rf-option="smeidu"]');
 		await browser.wait(`${skin} === "smeidu"`);
 		await browser.reload();
@@ -407,7 +409,8 @@ for (const theme of ["pineapple", "smeidu"]) {
 					return [Math.abs(t.left - m.right - (b.left - t.right)) < 1, Math.abs(b.top - t.top) < 1,
 						style.backgroundColor, style.color, style.paddingInline === getComputedStyle(thinking).paddingInline];
 				})()`);
-				assert.deepEqual(control, [true, true, "rgba(0, 0, 0, 0)", "rgb(0, 0, 0)", true]);
+				const ink = tropical ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)";
+				assert.deepEqual(control, [true, true, "rgba(0, 0, 0, 0)", ink, true]);
 			};
 			await inlineMore();
 			await browser.click("[data-rf-more=session]");
@@ -420,6 +423,15 @@ for (const theme of ["pineapple", "smeidu"]) {
 			await browser.escape();
 			const answerFont = 'getComputedStyle(document.querySelector("[data-transcript-answer] p"))';
 			assert.equal(await browser.evaluate(`${answerFont}.fontSize`), "16px");
+			if (tropical) {
+				assert.match(await browser.evaluate<string>(`${answerFont}.fontFamily`), /Space Grotesk/);
+				assert.equal(
+					await browser.evaluate(
+						`document.fonts.load('16px "UX-reframe Space Grotesk"').then(faces => faces.some(face => face.status === "loaded"))`,
+					),
+					true,
+				);
+			}
 			await browser.size(PHONE);
 			await browser.wait('!document.querySelector("[data-rf-menu=session]")');
 			await browser.settled("[data-transcript-answer]");
@@ -427,10 +439,14 @@ for (const theme of ["pineapple", "smeidu"]) {
 				await browser.evaluate('document.querySelector("[data-transcript-scroller]").scrollWidth <= innerWidth'),
 				true,
 			);
-			assert.equal(await browser.evaluate(`${answerFont}.fontSize`), tropical ? "16px" : "18px");
+			assert.equal(await browser.evaluate(`${answerFont}.fontSize`), "18px");
+			assert.equal((await browser.box("[data-standalone-phone-bar]")).y, 0);
+			assert.equal((await browser.box("[data-coding-rail-open]")).width, 58);
 			assert.equal(
 				await browser.evaluate<string>(`${answerFont}.fontFamily`),
-				'"UX-reframe Roboto", system-ui, sans-serif',
+				tropical
+					? '"UX-reframe Space Grotesk", system-ui, sans-serif'
+					: '"UX-reframe Roboto", system-ui, sans-serif',
 			);
 			if (!tropical) {
 				await checkEmber();
@@ -466,6 +482,8 @@ for (const theme of ["pineapple", "smeidu"]) {
 			await browser.wait(
 				'!document.querySelector("[data-rf-more]") && document.querySelector("[data-composer-footer] [data-composer-figures]")',
 			);
+			assert.equal(await browser.evaluate(`${answerFont}.fontSize`), "16px");
+			assert.equal((await browser.box("[data-coding-rail-open]")).width, 48);
 			await browser.wait(`!document.querySelector("${compact}")`);
 			assert.match(await browser.text(model), /GPT-6\.3 Astra/);
 			assert.deepEqual(browser.errors, []);
@@ -474,7 +492,7 @@ for (const theme of ["pineapple", "smeidu"]) {
 		}
 	});
 }
-it("E-ink style uses a soft gray rail and monochrome marks without darkening the conversation", async (t) => {
+it("Straight Edge uses a soft gray rail and monochrome marks without darkening the conversation", async (t) => {
 	const source = await copyFixture(t);
 	const page = await openPage({ plugins: [source], viewport: DESKTOP, as: owner, colorScheme: "light" }, context);
 	const { server, browser } = page;
@@ -569,6 +587,28 @@ it("E-ink style uses a soft gray rail and monochrome marks without darkening the
 		await browser.wait('document.querySelector("[data-coding-sidebar][data-collapsed]")');
 		await checkRail("[data-coding-sidebar]");
 		await browser.size(PHONE);
+		const phoneBar = "[data-standalone-phone-bar]";
+		await browser.settled("[data-coding-rail-open]");
+		const bar = await browser.box(phoneBar);
+		const railButton = await browser.box("[data-coding-rail-open]");
+		assert.equal(bar.height, 52);
+		assert.equal(bar.y, 0);
+		assert.equal(railButton.width, 58);
+		assert.equal(railButton.x, 4);
+		assert.equal(await style("[data-message]", "fontSize"), "18px");
+		// Simulate a host taking over the phone row. Its controls cannot be reordered by the page.
+		await browser.evaluate(`(() => {
+			const header = document.querySelector('[data-standalone-phone-bar]');
+			header.removeAttribute('data-standalone-phone-bar');
+			header.setAttribute('data-shared-phone-bar', '');
+		})()`);
+		assert.equal((await browser.box("[data-shared-phone-bar]")).y, 0);
+		assert.equal(await style("[data-message]", "fontSize"), "18px");
+		await browser.evaluate(`(() => {
+			const header = document.querySelector('[data-shared-phone-bar]');
+			header.removeAttribute('data-shared-phone-bar');
+			header.setAttribute('data-standalone-phone-bar', '');
+		})()`);
 		await browser.click("[data-coding-rail-open]");
 		await browser.settled("[data-coding-drawer] [data-coding-pi-mark]");
 		await checkRail("[data-coding-drawer]");
@@ -581,6 +621,8 @@ it("E-ink style uses a soft gray rail and monochrome marks without darkening the
 			{ principal: page.as },
 		);
 		await browser.wait("!document.documentElement.dataset.rfTheme");
+		assert.equal(await style("[data-message]", "fontSize"), "18px");
+		assert.equal(await style("[data-coding-rail-open]", "width"), "58px");
 		assert.equal(await style("[data-coding-drawer-kept]", "colorScheme"), await style("html", "colorScheme"));
 		assert.equal(await style("[data-coding-pi-mark] rect", "fill"), "rgb(228, 138, 122)");
 		assert.deepEqual(browser.errors, []);
@@ -589,7 +631,7 @@ it("E-ink style uses a soft gray rail and monochrome marks without darkening the
 	}
 });
 
-it("Pineapple and E-ink style request a light machine name without changing Pi's preference", async (t) => {
+it("Pineapple and Straight Edge request a light machine name without changing Pi's preference", async (t) => {
 	const source = await copyFixture(t);
 	const page = await openPage({ plugins: [source], viewport: DESKTOP, as: owner, colorScheme: "light" }, context);
 	const { browser, server } = page;
@@ -654,7 +696,7 @@ it("Pineapple and E-ink style request a light machine name without changing Pi's
 	}
 });
 
-it("E-ink’s shared browser header uses graphite with a white active tab", async (t) => {
+it("Straight Edge’s shared browser header uses graphite with a white active tab", async (t) => {
 	const source = await copyFixture(t);
 	const page = await openPage({ plugins: [source], viewport: DESKTOP, as: owner, colorScheme: "light" }, context);
 	const { browser, server } = page;
@@ -782,6 +824,14 @@ it("E-ink’s shared browser header uses graphite with a white active tab", asyn
 			}
 		};
 		await browser.click(chat);
+		const edges = await browser.evaluate<string[]>(`(() => {
+			const active = document.querySelector('[data-pane-tab=transcript][data-active]');
+			const edge = getComputedStyle(active, '::before');
+			return [edge.borderBlockStartWidth, edge.borderInlineEndWidth, getComputedStyle(active).boxShadow];
+		})()`);
+		assert.equal(edges[0], "0px");
+		assert.notEqual(edges[1], "0px");
+		assert.match(edges[2], /-3px/);
 		await tab();
 		await browser.wait('document.activeElement.matches("[data-coding-add]:focus-visible")');
 		const addFocus = await browser.evaluate(`(() => {

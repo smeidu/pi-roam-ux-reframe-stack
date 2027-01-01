@@ -25,6 +25,37 @@ import { Update } from "./update.tsx";
 export const PinTarget = createContext<HTMLSpanElement | null>(null);
 export type Room = { id: SessionId; name: string; status: SessionStatus; reason: string | undefined; href: string };
 export type Change = (command: Command) => Promise<boolean>;
+const labels = { home: "Briefing", board: "Board", update: "Update me" };
+export type Section = keyof typeof labels;
+export function Tabs({
+	view,
+	switchTo,
+	children,
+}: {
+	view: Section;
+	switchTo: (v: Section) => void;
+	children?: ReactNode;
+}) {
+	return (
+		<div className="ro-mode ro-row">
+			<nav className="ro-tabs" aria-label="Overview views">
+				{(["home", "board", "update"] as const).map((v) => (
+					<button
+						type="button"
+						key={v}
+						data-ro-view={v}
+						data-ro-update={v === "update" ? "" : undefined}
+						aria-pressed={view === v}
+						onClick={() => switchTo(v)}
+					>
+						{labels[v]}
+					</button>
+				))}
+			</nav>
+			{view !== "update" && children}
+		</div>
+	);
+}
 const stages: Stage[] = ["To do", "In progress", "Done"];
 
 function session(t: Task, rooms: Room[]) {
@@ -90,7 +121,7 @@ export function Work({
 	const [deliveryError, report] = useState<string>();
 	const [pinAt, startPin] = useState(0);
 	const [mine, filter] = useState(false);
-	const [view, viewAs] = useState<"home" | "board">("home");
+	const [view, viewAs] = useState<Section>("home");
 	const home = view === "home";
 	const [list, setList] = useState(false);
 	const [compose, showForm] = useState(false);
@@ -171,94 +202,82 @@ export function Work({
 		top.current?.closest(".ro-overview")?.scrollTo(0, 0);
 	}
 	const detail =
-		(selected === "pin" && manage) || active || selected === "update" ? (
+		(selected === "pin" && manage) || active ? (
 			<div key={selected} className="ro-detail">
 				<button type="button" className="ro-link" onClick={() => open("")}>
-					← {home ? "Briefing" : "Board"}
+					← {labels[view]}
 				</button>
 				<ErrorLine text={deliveryError} />
-				{selected === "update" ? (
-					<Update
-						change={write ? change : undefined}
-						pending={action.pending}
-						workspace={workspace}
-						board={board}
-						seen={seen}
-						open={open}
-					/>
-				) : (
-					<fieldset disabled={action.pending}>
-						{selected === "pin" && manage ? (
-							<form
-								onSubmit={async (e) => {
-									e.preventDefault();
-									const f = new FormData(e.currentTarget);
-									const source =
-										f.get("source") === decision?.source
-											? decision.source
-											: rooms.find((r) => r.id === f.get("source"))?.id;
-									const result = await action.run((ctx) =>
-										manage.pin({ revision: pinAt, decision: { text: String(f.get("text")), source } }, ctx),
-									);
-									if (result.kind === "done") open("");
-								}}
-							>
-								<h3>Pinned decision</h3>
-								<label>
-									Decision and reason
-									<textarea maxLength={2000} name="text" defaultValue={decision?.text} />
-								</label>
-								<label>
-									Source session (optional)
-									<select name="source" defaultValue={decision?.source ?? ""}>
-										<option value="">No link</option>
-										{decision?.source && !source && (
-											<option value={decision.source}>Keep current source (not loaded)</option>
-										)}
-										{rooms.map((r) => (
-											<option key={r.id} value={r.id}>
-												{r.name}
-											</option>
-										))}
-									</select>
-								</label>
-								<p>
-									Shared with board readers. A link does not grant session access. Leave the text empty to
-									unpin.
+				<fieldset disabled={action.pending}>
+					{selected === "pin" && manage ? (
+						<form
+							onSubmit={async (e) => {
+								e.preventDefault();
+								const f = new FormData(e.currentTarget);
+								const source =
+									f.get("source") === decision?.source
+										? decision.source
+										: rooms.find((r) => r.id === f.get("source"))?.id;
+								const result = await action.run((ctx) =>
+									manage.pin({ revision: pinAt, decision: { text: String(f.get("text")), source } }, ctx),
+								);
+								if (result.kind === "done") open("");
+							}}
+						>
+							<h3>Pinned decision</h3>
+							<label>
+								Decision and reason
+								<textarea maxLength={2000} name="text" defaultValue={decision?.text} />
+							</label>
+							<label>
+								Source session (optional)
+								<select name="source" defaultValue={decision?.source ?? ""}>
+									<option value="">No link</option>
+									{decision?.source && !source && (
+										<option value={decision.source}>Keep current source (not loaded)</option>
+									)}
+									{rooms.map((r) => (
+										<option key={r.id} value={r.id}>
+											{r.name}
+										</option>
+									))}
+								</select>
+							</label>
+							<p>
+								Shared with board readers. A link does not grant session access. Leave the text empty to unpin.
+							</p>
+							{revision !== pinAt && (
+								<p role="alert">
+									The board changed. Return to Overview and check the latest decision before editing.
 								</p>
-								{revision !== pinAt && (
-									<p role="alert">
-										The board changed. Return to Overview and check the latest decision before editing.
-									</p>
-								)}
-								<button className="ro-primary" type="submit" disabled={revision !== pinAt}>
-									Save decision
-								</button>
-							</form>
-						) : (
-							active && (
-								<TaskDetail
-									task={active}
-									message={notes[active.id] ?? ""}
-									setMessage={(fn) =>
-										draft((all) => ({
-											...all,
-											[active.id]: typeof fn === "function" ? fn(all[active.id] ?? "") : fn,
-										}))
-									}
-									board={id}
-									moreSessions={moreSessions}
-									change={change}
-									rooms={rooms}
-									edit={!!write}
-									me={me}
-									manage={!!manage}
-									close={() => open("")}
-								/>
-							)
-						)}
-					</fieldset>
-				)}
+							)}
+							<button className="ro-primary" type="submit" disabled={revision !== pinAt}>
+								Save decision
+							</button>
+						</form>
+					) : (
+						active && (
+							<TaskDetail
+								task={active}
+								message={notes[active.id] ?? ""}
+								setMessage={(fn) =>
+									draft((all) => ({
+										...all,
+										[active.id]: typeof fn === "function" ? fn(all[active.id] ?? "") : fn,
+									}))
+								}
+								board={id}
+								moreSessions={moreSessions}
+								change={change}
+								rooms={rooms}
+								edit={!!write}
+								me={me}
+								manage={!!manage}
+								close={() => open("")}
+							/>
+						)
+					)}
+				</fieldset>
 				<ErrorLine text={action.error} />
 			</div>
 		) : null;
@@ -699,30 +718,8 @@ export function Work({
 						pending={action.pending}
 						moreSessions={moreSessions}
 					/>
-					<div className="ro-mode ro-row">
-						<div className="ro-tabs">
-							{(["home", "board"] as const).map((v) => (
-								<button
-									key={v}
-									data-ro-view={v}
-									type="button"
-									aria-pressed={view === v}
-									onClick={() => switchTo(v)}
-								>
-									{v === "home" ? "Briefing" : "Board"}
-								</button>
-							))}
-						</div>
+					<Tabs view={view} switchTo={switchTo}>
 						<div className="ro-actions ro-end">
-							<Button
-								hierarchy="secondary"
-								density="compact"
-								data-ro-update=""
-								type="button"
-								onClick={() => open("update")}
-							>
-								Update me
-							</Button>
 							{write ? (
 								<Button
 									hierarchy="secondary"
@@ -744,9 +741,9 @@ export function Work({
 								<small>Read only</small>
 							)}
 						</div>
-					</div>
+					</Tabs>
 					<ErrorLine text={action.error} />
-					<div hidden={!compose}>
+					<div hidden={!compose || view === "update"}>
 						{write && (
 							<Composer
 								key={composer}
@@ -769,59 +766,73 @@ export function Work({
 							/>
 						)}
 					</div>
-					{home ? briefing() : studio()}
+					{view === "update" ? (
+						<Update
+							change={write ? change : undefined}
+							pending={action.pending}
+							workspace={workspace}
+							board={board}
+							seen={seen}
+							open={open}
+							activity={<Catchup board={board} id={id} me={me} workspace={workspace} />}
+						/>
+					) : (
+						<>
+							{home ? briefing() : studio()}
 
-					{decision ? (
-						<section className="ro-pin">
-							<div className="ro-row">
-								<strong>Pinned decision</strong>
-								{manage && (
-									<button type="button" className="ro-link ro-end" onClick={editDecision}>
-										Edit
-									</button>
-								)}
+							{decision ? (
+								<section className="ro-pin">
+									<div className="ro-row">
+										<strong>Pinned decision</strong>
+										{manage && (
+											<button type="button" className="ro-link ro-end" onClick={editDecision}>
+												Edit
+											</button>
+										)}
+									</div>
+									<p className="ro-text">{decision.text}</p>
+									<small>
+										{decision.by.name} · {time(decision.at)}{" "}
+										{source ? (
+											<a href={source.href}>View source →</a>
+										) : decision.source ? (
+											" · Source unavailable or not loaded"
+										) : null}
+									</small>
+								</section>
+							) : !detail && manage && pinTarget ? (
+								createPortal(
+									<button type="button" className="ro-link" data-ro-pin="" onClick={editDecision}>
+										Pin decision
+									</button>,
+									pinTarget,
+								)
+							) : null}
+							<History board={board} rooms={rooms} />
+							{(!home || needs.length + resume.length > 0) && (
+								<details className="ro-fold ro-session-fold">
+									<summary>
+										Sessions{" "}
+										<small>
+											{rooms.length}
+											{unread ? ` · ${unread} unread` : ""}
+										</small>
+									</summary>
+									{sessions}
+								</details>
+							)}
+
+							<div className="ro-row ro-footer">
+								<a
+									className="ro-end"
+									data-ro-settings=""
+									href={links.href({ kind: "thing", workspace, thing: id }, { kind: "settings" })}
+								>
+									Board settings
+								</a>
 							</div>
-							<p className="ro-text">{decision.text}</p>
-							<small>
-								{decision.by.name} · {time(decision.at)}{" "}
-								{source ? (
-									<a href={source.href}>View source →</a>
-								) : decision.source ? (
-									" · Source unavailable or not loaded"
-								) : null}
-							</small>
-						</section>
-					) : !detail && manage && pinTarget ? (
-						createPortal(
-							<button type="button" className="ro-link" data-ro-pin="" onClick={editDecision}>
-								Pin decision
-							</button>,
-							pinTarget,
-						)
-					) : null}
-					<History board={board} rooms={rooms} />
-					{(!home || needs.length + resume.length > 0) && (
-						<details className="ro-fold ro-session-fold">
-							<summary>
-								Sessions{" "}
-								<small>
-									{rooms.length}
-									{unread ? ` · ${unread} unread` : ""}
-								</small>
-							</summary>
-							{sessions}
-						</details>
+						</>
 					)}
-					<Catchup board={board} id={id} me={me} workspace={workspace} />
-					<div className="ro-row ro-footer">
-						<a
-							className="ro-end"
-							data-ro-settings=""
-							href={links.href({ kind: "thing", workspace, thing: id }, { kind: "settings" })}
-						>
-							Board settings
-						</a>
-					</div>
 				</div>
 			</div>
 		</Directory.Provider>
@@ -1037,12 +1048,10 @@ function Catchup({ board, id, me, workspace }: { board: Snapshot; id: BoardId; m
 
 	if (!board.activity.length) return null;
 	return (
-		<details className="ro-log ro-fold">
-			<summary>
-				Project activity <small>{row && unread.length ? `${unread.length} new` : board.activity.length}</small>
-			</summary>
+		<>
 			<div className="ro-row">
-				{row && unread.length > 0 && <strong>Since you left · {unread.length}</strong>}
+				<h3>Project activity</h3>
+				{row && unread.length > 0 && <small>Since you left · {unread.length}</small>}
 				{marks && row && board.revision > seen && (
 					<button
 						type="button"
@@ -1059,14 +1068,6 @@ function Catchup({ board, id, me, workspace }: { board: Snapshot; id: BoardId; m
 				)}
 			</div>
 			<ErrorLine text={action.error} />
-			{board.activity.map((a, i) => (
-				<div className="ro-entry" key={`${a.at}-${i}`}>
-					<span>{a.what}</span>
-					<small>
-						{a.by} · {time(a.at)}
-					</small>
-				</div>
-			))}
-		</details>
+		</>
 	);
 }

@@ -1,4 +1,3 @@
-import { Button } from "@earendil-works/elanor-react";
 import { defineFacet, idOf, mayMake, sessionOf, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
@@ -28,7 +27,7 @@ import { BoardIcon, NewSession, OverviewPane, ProjectLine } from "./navigation.t
 import { overview } from "./plugin.ts";
 import { OverviewIcon, PinnedOverviews } from "./rail-pins.tsx";
 import { Update } from "./update.tsx";
-import { PinTarget, type Room, Work } from "./work.tsx";
+import { PinTarget, type Room, type Section, Tabs, Work } from "./work.tsx";
 import "./overview.css";
 
 const READ = ["info", "makes"] as const;
@@ -181,7 +180,7 @@ function Dashboard({ create, ...view }: Props & { create: boolean }) {
 	const action = useAction();
 	const make = useMakeIn();
 	const [choice, choose] = useState("");
-	const [brief, show] = useState(false);
+	const [section, show] = useState<Section>("home");
 	const own = list.kind === "ready" ? list.rows.filter((row) => row.from === null) : [];
 	const row = own.find((r) => r.thing === choice) ?? own[0];
 	if (row) {
@@ -205,63 +204,46 @@ function Dashboard({ create, ...view }: Props & { create: boolean }) {
 			</>
 		);
 	}
-	if (brief)
-		return (
-			<div className="ro-detail">
-				<button type="button" className="ro-link" onClick={() => show(false)}>
-					← Overview
-				</button>
-				<Update workspace={workspace} board={empty()} pending={false} seen={0} open={() => show(false)} />
-			</div>
-		);
 	return (
-		<div className="ro-split">
-			{sessions}
-			<section className="ro-empty">
-				<div className="ro-row">
-					<h3>Project work</h3>
-					{view.rooms.length > 0 && (
-						<div className="ro-actions ro-end">
-							<Button
-								type="button"
-								hierarchy="secondary"
-								density="compact"
-								data-ro-update=""
-								onClick={() => show(true)}
-							>
-								Update me
-							</Button>
-						</div>
-					)}
+		<>
+			<Tabs view={section} switchTo={show} />
+			{section === "update" ? (
+				<Update workspace={workspace} board={empty()} pending={false} seen={0} open={() => show("home")} />
+			) : (
+				<div className={section === "home" ? "ro-split" : "ro-detail"}>
+					{section === "home" && sessions}
+					<section className="ro-empty">
+						<h3>Project work</h3>
+						{list.kind === "failed" ? (
+							<ErrorLine text={list.error} />
+						) : list.kind === "loading" ? (
+							"Looking for a board…"
+						) : list.kind === "ready" && create ? (
+							<>
+								<p>
+									Start a shared board for decisions, tasks and Pi drafts. People with Read access can see its
+									contents. No transcript is imported.
+								</p>
+								<button
+									className="ro-primary"
+									data-create-board=""
+									type="button"
+									disabled={action.pending}
+									onClick={() =>
+										void action.run((ctx) => make(workspace, Board, { name: "Overview", input: {} }, ctx))
+									}
+								>
+									Create shared board
+								</button>
+							</>
+						) : (
+							<p>No board available. Ask a project editor to create or share one.</p>
+						)}
+						<ErrorLine text={action.error} />
+					</section>
 				</div>
-				{list.kind === "failed" ? (
-					<ErrorLine text={list.error} />
-				) : list.kind === "loading" ? (
-					"Looking for a board…"
-				) : list.kind === "ready" && create ? (
-					<>
-						<p>
-							Start a shared board for decisions, tasks and Pi drafts. People with Read access can see its
-							contents. No transcript is imported.
-						</p>
-						<button
-							className="ro-primary"
-							data-create-board=""
-							type="button"
-							disabled={action.pending}
-							onClick={() =>
-								void action.run((ctx) => make(workspace, Board, { name: "Overview", input: {} }, ctx))
-							}
-						>
-							Create shared board
-						</button>
-					</>
-				) : (
-					<p>No board available. Ask a project editor to create or share one.</p>
-				)}
-				<ErrorLine text={action.error} />
-			</section>
-		</div>
+			)}
+		</>
 	);
 }
 function Shared({ id, ...view }: Props & { id: BoardId }) {
