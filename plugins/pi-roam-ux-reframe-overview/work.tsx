@@ -5,8 +5,8 @@ import type { SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, type ReactNode, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Assignee, Directory, inFlight, useDirectory } from "./assignment.tsx";
 import { Discussion } from "./brief.tsx";
-import { type Board, type BoardId, BoardRows, type Command, Seen, type Stage } from "./contract.ts";
-import { cardPreview, readBoard, type Snapshot, stageLabel, stageOf, type Task } from "./model.ts";
+import { type Board, type BoardId, BoardRows, type Command, FirstSave, Seen, type Stage } from "./contract.ts";
+import { cardPreview, empty, readBoard, type Snapshot, stageLabel, stageOf, type Task } from "./model.ts";
 import { Pins } from "./pins.tsx";
 import { Composer, TaskForm } from "./task-form.tsx";
 import { History, Review, Team, time } from "./team.tsx";
@@ -16,7 +16,7 @@ import { Update } from "./update.tsx";
 // even when it appears beside New Session in the project header.
 export const PinTarget = createContext<HTMLSpanElement | null>(null);
 export type Room = { id: SessionId; name: string; status: SessionStatus; reason: string | undefined; href: string };
-export type Change = (command: Command) => Promise<boolean>;
+export type Change = (command: Command, reserved?: BoardId) => Promise<BoardId | false>;
 const labels = { home: "Briefing", board: "Board", update: "Update me" };
 export type Section = keyof typeof labels;
 export function Tabs({
@@ -86,6 +86,7 @@ function attention(t: Task, me: PersonId, rooms: Room[], today: string) {
 	if (t.due && t.due <= today) return t.due === today ? "Due today" : "Overdue";
 }
 export function Work({
+	create,
 	workspace,
 	id,
 	me,
@@ -95,18 +96,23 @@ export function Work({
 	moreSessions,
 }: {
 	workspace: WorkspaceId;
-	id: BoardId;
+	create: boolean;
+	id: BoardId | undefined;
 	me: PersonId;
-	held: Held<typeof Board.contract, readonly ["snapshot"]>;
+	held?: Held<typeof Board.contract, readonly ["snapshot"]>;
 	rooms: Room[];
 	sessions: ReactNode;
 	moreSessions: ReactNode;
 }) {
 	const pinTarget = useContext(PinTarget);
-	const action = useAction(held);
+	const action = useAction();
 	const links = useLinks();
-	const { write, manage } = held.can;
-	const board = useMemo(() => readBoard(held.data.snapshot), [held.data.snapshot]);
+	const setup = useHeld(FirstSave, create ? { workspace } : undefined, []);
+	const start = setup.kind === "ready" ? setup.held.plain : undefined;
+	const write = !!held?.can.write || (!id && create && !!start);
+	const manage = !!held?.can.manage || (!id && create && !!start);
+	const snapshot = held?.data.snapshot;
+	const board = useMemo(() => (snapshot ? readBoard(snapshot) : empty()), [snapshot]);
 	const { tasks, revision, decision } = board;
 	const directory = useDirectory(workspace, id, me, rooms);
 	const [selected, select] = useState("");
@@ -165,7 +171,7 @@ export function Work({
 	// Stay with the pending decisions while there is another one to consider.
 	const cycle = needs.length > 1 && required.has(selected) ? queue.slice(0, needs.length) : queue;
 	const next = cycle.length ? cycle[(cycle.findIndex((t) => t.id === selected) + 1) % cycle.length] : undefined;
-	const change: Change = async (command) => {
+	const change: Change = async (command, reserved) => {
 		if (!write) return false;
 		if (command.op === "move" && command.stage === "Done") {
 			const t = tasks.find((t) => t.id === command.id);
@@ -178,8 +184,21 @@ export function Work({
 			)
 				return false;
 		}
-		const result = await action.run((ctx) => write.change({ revision, command }, ctx));
-		return result.kind === "done";
+		const result = await action.run(async (ctx) => {
+			if (id && held?.can.write) {
+				await held.can.write.change({ revision, command }, ctx);
+				return id;
+			}
+			if (start && !id) {
+				if (command.op === "sent" && reserved) {
+					await start.sent({ board: reserved, id: command.id, request: command.request }, ctx);
+					return reserved;
+				}
+				return start.save(command, ctx);
+			}
+			return false as const;
+		});
+		return result.kind === "done" ? result.value : false;
 	};
 	useLayoutEffect(() => {
 		if (!selected) return;
@@ -193,15 +212,17 @@ export function Work({
 		select(task);
 		top.current?.closest(".ro-overview")?.scrollTo(0, 0);
 	}
+	const connecting = create && !!id && !held;
+	const editingDecision = selected === "pin" && (manage || connecting);
 	const detail =
-		(selected === "pin" && manage) || active ? (
+		editingDecision || active ? (
 			<div key={selected} className="ro-detail">
 				<button type="button" className="ro-link" onClick={() => open("")}>
 					← {labels[view]}
 				</button>
 				<ErrorLine text={deliveryError} />
-				<fieldset disabled={action.pending}>
-					{selected === "pin" && manage ? (
+				<fieldset disabled={action.pending || connecting}>
+					{editingDecision ? (
 						<form
 							onSubmit={async (e) => {
 								e.preventDefault();
@@ -210,16 +231,19 @@ export function Work({
 									f.get("source") === decision?.source
 										? decision.source
 										: rooms.find((r) => r.id === f.get("source"))?.id;
-								const result = await action.run((ctx) =>
-									manage.pin({ revision: pinAt, decision: { text: String(f.get("text")), source } }, ctx),
-								);
+								const value = { text: String(f.get("text")), source };
+								const result = await action.run(async (ctx) => {
+									if (held?.can.manage) return held.can.manage.pin({ revision: pinAt, decision: value }, ctx);
+									if (!id && start) return start.save({ op: "pin", decision: value }, ctx);
+									throw Error("Decision unavailable");
+								});
 								if (result.kind === "done") open("");
 							}}
 						>
 							<h3>Pinned decision</h3>
 							<label>
 								Decision and reason
-								<textarea maxLength={2000} name="text" defaultValue={decision?.text} />
+								<textarea maxLength={2000} name="text" required={!decision} defaultValue={decision?.text} />
 							</label>
 							<label>
 								Source session (optional)
@@ -236,7 +260,8 @@ export function Work({
 								</select>
 							</label>
 							<p>
-								Shared with board readers. A link does not grant session access. Leave the text empty to unpin.
+								Shared with board readers. A link does not grant session access.{" "}
+								{decision && "Leave the text empty to unpin."}
 							</p>
 							{revision !== pinAt && (
 								<p role="alert">
@@ -258,7 +283,6 @@ export function Work({
 										[active.id]: typeof fn === "function" ? fn(all[active.id] ?? "") : fn,
 									}))
 								}
-								board={id}
 								moreSessions={moreSessions}
 								change={change}
 								rooms={rooms}
@@ -298,7 +322,7 @@ export function Work({
 					<p>
 						{!tasks.length
 							? write
-								? "Add a task or share a team update."
+								? "Tasks, pins and check-ins are shared with board readers."
 								: "No tasks yet."
 							: `${underway.length} in progress · ${tasks.filter((t) => stageOf(t) === "To do").length} to do · ${rooms.length} session${rooms.length === 1 ? "" : "s"}`}
 					</p>
@@ -670,7 +694,7 @@ export function Work({
 	}
 	return (
 		<Directory.Provider value={directory}>
-			<div data-ro-work={id} ref={top}>
+			<div data-ro-work={id} data-ro-empty={!id ? "" : undefined} ref={top}>
 				{active ? (
 					<>
 						<section className="ro-focus-heading">
@@ -738,14 +762,13 @@ export function Work({
 					</Tabs>
 					<ErrorLine text={action.error} />
 					<div hidden={!compose || view === "update"}>
-						{write && (
+						{(write || connecting) && (
 							<Composer
 								key={composer}
-								board={id}
 								change={change}
 								moreSessions={moreSessions}
 								revision={revision}
-								pending={action.pending}
+								pending={action.pending || !write}
 								finish={(stage, task, error) => {
 									reset((n) => n + 1);
 									showColumn(stage);
@@ -768,7 +791,7 @@ export function Work({
 							board={board}
 							seen={seen}
 							open={open}
-							activity={<Catchup board={board} id={id} me={me} workspace={workspace} />}
+							activity={id && <Catchup board={board} id={id} me={me} workspace={workspace} />}
 						/>
 					) : (
 						<>
@@ -809,15 +832,17 @@ export function Work({
 								</details>
 							)}
 
-							<div className="ro-row ro-footer">
-								<a
-									className="ro-end"
-									data-ro-settings=""
-									href={links.href({ kind: "thing", workspace, thing: id }, { kind: "settings" })}
-								>
-									Board settings
-								</a>
-							</div>
+							{id && held && (
+								<div className="ro-row ro-footer">
+									<a
+										className="ro-end"
+										data-ro-settings=""
+										href={links.href({ kind: "thing", workspace, thing: id }, { kind: "settings" })}
+									>
+										Board settings
+									</a>
+								</div>
+							)}
 						</>
 					)}
 				</div>
@@ -829,7 +854,6 @@ function TaskDetail({
 	task: t,
 	message,
 	setMessage,
-	board,
 	change,
 	rooms,
 	edit,
@@ -841,7 +865,7 @@ function TaskDetail({
 	task: Task;
 	message: string;
 	setMessage: React.Dispatch<React.SetStateAction<string>>;
-	board: BoardId;
+
 	change: Change;
 	rooms: Room[];
 	edit: boolean;
@@ -984,16 +1008,7 @@ function TaskDetail({
 				</a>
 			)}
 			<Review task={t} mine={mine} write={edit} me={me} change={change} />
-			<Discussion
-				text={message}
-				set={setMessage}
-				task={t}
-				rooms={rooms}
-				board={board}
-				change={change}
-				mine={mine}
-				write={edit}
-			/>
+			<Discussion text={message} set={setMessage} task={t} rooms={rooms} change={change} mine={mine} write={edit} />
 			{mine && t.stage === "Done" && (
 				<details>
 					<summary>Remove completed task</summary>

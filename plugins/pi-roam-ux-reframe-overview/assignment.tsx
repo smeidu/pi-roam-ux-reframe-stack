@@ -9,7 +9,7 @@ import { participants, type Task } from "./model.ts";
 import type { Change, Room } from "./work.tsx";
 
 const MAKES = ["makes"] as const;
-export function useDirectory(workspace: WorkspaceId, id: BoardId, me: PersonId, rooms: Room[]) {
+export function useDirectory(workspace: WorkspaceId, id: BoardId | undefined, me: PersonId, rooms: Room[]) {
 	const hold = useWorkspace(workspace, MAKES);
 	const share = usePeople(workspace, { thing: id });
 	const listed = share.kind === "ready" ? participants(share.rows) : [];

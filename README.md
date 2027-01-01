@@ -15,7 +15,7 @@ Four plugins for [Pi Roam](https://docs.earendil.com/pi/latest/roam), installed 
 2. Review **IA + Sidebar Usability**, **UI Themes**, **Overview** and **Usage**, then install and apply. Plugins can access your Pi’s data. Only install sources you trust.
 3. Open **Coding** for the sidebar and click a project name for Overview. In **Your settings → Preferences → Appearance**, turn on **UX-reframe · UI Themes** and, if wanted, **UX-reframe · Usage**. Both switches start off. Usage is for Pi owners only.
 
-**Updating an existing stack?** Check for updates in **Plugins**, review the changes and apply them to the existing source. [What’s new in v0.11.0](https://github.com/smeidu/pi-roam-ux-reframe-stack/releases/tag/v0.11.0)
+**Updating an existing stack?** Check for updates in **Plugins**, review the changes and apply them to the existing source. [What’s new in v0.12.0](https://github.com/smeidu/pi-roam-ux-reframe-stack/releases/tag/v0.12.0)
 
 **Already installed one of these separately?** Don’t add a second copy of the same plugin. Keep your individual sources, or remove those sources in Plugins before installing the stack. Pi retains plugin data when a source is removed. The stack uses the same plugin IDs. On a shared Pi, check with teammates before switching.
 
@@ -55,7 +55,7 @@ Compare **opinionated Elanor**’s teal Send button, **Straight Edge**’s Allo 
 
 If you used **E-ink style** or **smeidu’s choice**, you’ll find them under **Straight Edge** and **Roundacotta**. Your selection carries over and follows your sign-in on this Pi.
 
-<a href="docs/screenshots/ui-themes-motion.webp?raw=true&v=0110"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/v0.11.0/docs/screenshots/ui-themes-motion.webp"><img src="docs/screenshots/ui-themes.webp?v=0110" alt="The same coastal walk conversation and sample Usage meters in all four themes. A miniature pineapple beside the fourth label previews Pi’s working indicator."></picture></a>
+<a href="docs/screenshots/ui-themes-motion.webp?raw=true&v=0110"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/smeidu/pi-roam-ux-reframe-stack/v0.12.0/docs/screenshots/ui-themes-motion.webp"><img src="docs/screenshots/ui-themes.webp?v=0110" alt="The same coastal walk conversation and sample Usage meters in all four themes. A miniature pineapple beside the fourth label previews Pi’s working indicator."></picture></a>
 
 **Pineapple** — [Hide the conversation](docs/screenshots/pineapple-hidden.webp?raw=true) with the eye button beside **Chat**. The composer stays visible, and sending a message brings the conversation back. The waterfall and swimming crab respect Reduce Motion.
 
@@ -67,15 +67,21 @@ If you used **E-ink style** or **smeidu’s choice**, you’ll find them under *
 
 ### Overview
 
-[0.12.1 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
+[0.13.0 · Standalone install guide](https://github.com/smeidu/pi-roam-ux-reframe-overview#install)
 
-Open a project in Coding. On a shared board, choose **[Add/Edit Pins](plugins/pi-roam-ux-reframe-overview/docs/pin-item.png?raw=true)** to manage the launcher above the tabs. Editors can pin up to 12 mini apps, documents, canvases or project files. **Pin a decision** and **Edit decision** are in the same menu. A decision doesn’t count toward the limit.
+Open a project in Coding to explore **Briefing**, **Board** and **Update me**. Browsing and drafting don’t create a board. **The first time a project editor saves a task, pin, decision or check-in, Overview creates a shared board.** Board readers can see that work. If two editors save at once, the second is asked to review the board and retry.
+
+Choose **[Add/Edit Pins](plugins/pi-roam-ux-reframe-overview/docs/pin-item.png?raw=true)** to manage the launcher above the tabs. Editors can pin up to 12 mini apps, documents, canvases or project files. **Pin a decision** and **Edit decision** are in the same menu. A decision doesn’t count toward the limit.
 
 Tile icons are drawn locally from the name, item type and file extension. They don’t run apps or read file contents. Pins don’t grant access, but board readers can see the relative paths of pinned files.
 
 **Briefing** shows review requests, agent drafts and team check-ins without calling a model. Switch to **Board** for Kanban or List View, or open a ticket in **Focus** to review it. Marking a draft reviewed doesn’t complete the ticket.
 
 [![Field guide on desktop and phone. The launcher shows tiles for Hiking time, Pack list, Trail notes and waypoints.csv above Briefing, where a teammate’s review request and an agent draft need attention.](docs/screenshots/overview.webp?v=0110)](docs/screenshots/overview.webp?raw=true&v=0110)
+
+**Pinned mini apps** open in tabs beside Overview on desktop and phone. Select the same tile to return to its open tab. Use **×** to close the tab without removing the pin.
+
+[![Hiking time opens next to Overview on desktop, and the Pack list mini app opens in its own tab on a phone.](docs/screenshots/mini-tabs.webp?v=0120)](docs/screenshots/mini-tabs.webp?raw=true&v=0120)
 
 [Kanban board](plugins/pi-roam-ux-reframe-overview/docs/board.png?raw=true) · [List on phone](plugins/pi-roam-ux-reframe-overview/docs/list-phone.png?raw=true) · [Focus](plugins/pi-roam-ux-reframe-overview/docs/focus.png?raw=true) · [Tasks, assignments and reviews](plugins/pi-roam-ux-reframe-overview/README.md#use-it)
 
@@ -106,7 +112,7 @@ Threads share a reading per account. If refreshes fail, the last reading can sta
 ## Updates and removal
 
 - Tested with **Pi Roam 1.12.0** and its standard built-in plugins. Other plugins replacing the same UI components can conflict.
-- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.11.0` instead. The stack updates as one source, not automatically with each standalone repository.
+- Follow `@main` for updates you can review in **Plugins**. For a fixed snapshot use `git:github.com/smeidu/pi-roam-ux-reframe-stack@v0.12.0` instead. The stack updates as one source, not automatically with each standalone repository.
 - Turn individual plugins off in **Plugins** and apply. To remove all four, remove the stack source.
 
 ## How the stack is built

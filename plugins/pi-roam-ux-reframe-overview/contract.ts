@@ -13,6 +13,7 @@ import {
 	opt,
 	PersonId,
 	participant,
+	Server,
 	Session,
 	SessionId,
 	type Static,
@@ -20,6 +21,7 @@ import {
 	ThingId,
 	union,
 	viewer,
+	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
@@ -143,6 +145,17 @@ export const Board = overview.thing("board", {
 });
 export type BoardId = IdOf<typeof Board>;
 export const BoardId = str<BoardId>();
+// A project starts empty. Only a deliberate first write can create its shared board.
+export const FirstSave = overview.remote("first-save", {
+	version: 1,
+	params: { workspace: WorkspaceId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	methods: {
+		save: method(union([Command, obj({ op: lit("pin"), decision: Decision })]), BoardId),
+		sent: method(obj({ board: BoardId, id: key, request: key })),
+	},
+});
 export const replyTool = agentTool(Board.name, "reply");
 // A personal watermark; it never changes the shared board or a session read mark.
 export const Seen = overview.mark("seen", int({ min: 0 }), 0, { rises: true });

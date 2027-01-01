@@ -16,7 +16,6 @@ export function wireMessage(board: BoardId, id: string, request: string, text: s
 // Reserve the turn first; a failed submission leaves a single, editable ticket.
 export function Send({
 	room,
-	board,
 	change,
 	add,
 	task,
@@ -27,7 +26,7 @@ export function Send({
 	disabled,
 }: {
 	room: Room;
-	board: BoardId;
+
 	change: Change;
 	add?: { read: () => Add | undefined; revision: number };
 	task?: Task;
@@ -77,13 +76,14 @@ export function Send({
 					)
 						return;
 					onSending?.(true);
-					let reserved = false;
+					let reserved: BoardId | false = false;
 					const result = await action.run(async (ctx) => {
 						const command: Command = fields
 							? { ...fields, assignment: { kind: "agent", session: room.id, request } }
 							: { op: "ask", session: room.id, request, id, text: instruction };
-						if (!(await change(command))) return;
-						reserved = true;
+						const board = await change(command);
+						if (!board) return;
+						reserved = board;
 						await sender.submit(
 							{
 								parts: [wireMessage(board, id, request, instruction)],
@@ -102,7 +102,7 @@ export function Send({
 						finish(id, "Delivery not confirmed. Check the session before retrying.");
 						return;
 					}
-					const confirmed = await change({ op: "sent", id, request });
+					const confirmed = await change({ op: "sent", id, request }, reserved);
 					onSending?.(false);
 					finish(
 						id,
@@ -123,14 +123,13 @@ export function Discussion({
 	set,
 	task: t,
 	rooms,
-	board,
 	change,
 	mine,
 	write,
 }: {
 	task: Task;
 	rooms: Room[];
-	board: BoardId;
+
 	change: Change;
 	mine: boolean;
 	write: boolean;
@@ -202,7 +201,6 @@ export function Discussion({
 						{canSend && (
 							<Send
 								key={room.id}
-								board={board}
 								room={room}
 								change={change}
 								task={t}

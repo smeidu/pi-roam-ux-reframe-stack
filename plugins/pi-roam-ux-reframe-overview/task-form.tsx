@@ -2,7 +2,7 @@ import { useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useContext, useRef, useState } from "react";
 import { Directory, Picker } from "./assignment.tsx";
 import { Send } from "./brief.tsx";
-import { type Assignment, type BoardId, type Command, instructionLimit, type Stage } from "./contract.ts";
+import { type Assignment, type Command, instructionLimit, type Stage } from "./contract.ts";
 import { cardTitle, type Task, ticketText } from "./model.ts";
 import type { Change } from "./work.tsx";
 
@@ -72,14 +72,13 @@ export function TaskForm({ task, change, close }: { task: Task; change: Change; 
 type Add = Extract<Command, { op: "add" }>;
 export function Composer({
 	change,
-	board,
 	moreSessions,
 	revision,
 	finish,
 	pending,
 }: {
 	change: Change;
-	board: BoardId;
+
 	moreSessions: ReactNode;
 	revision: number;
 	finish: (stage: Stage, id?: string, error?: string) => void;
@@ -152,7 +151,6 @@ export function Composer({
 					{room && !adding && (
 						<Send
 							key={room.id}
-							board={board}
 							room={room}
 							change={change}
 							add={{ read, revision }}

@@ -1,3 +1,9 @@
+## [0.13.0]
+
+- Pinned mini apps open in native tabs beside Overview on desktop and phone. Switch versions inside the app or close its tab with **×** without removing the pin.
+- Start with **Briefing**, **Board** and **Update me**. No setup step. The first saved task, pin, decision or check-in creates the shared board. Browsing and drafts do not.
+- Existing boards and permissions are unchanged. If two editors make the first save together, the second is prompted to review and retry rather than overwrite work or create another board.
+
 ## [0.12.1]
 
 - **Add/Edit Pins** is the single pin control in the project header. Choose **Pin a decision** there, or **Edit decision** when one is already pinned. Decisions remain separate from the launcher’s item limit.

@@ -25,8 +25,9 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { FilePane, FilePicker } from "@earendil-works/pi-roam/v1/web/files";
 import { useNearestDefaults } from "@earendil-works/pi-roam/v1/web/sessions";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import type { Pin } from "./contract.ts";
+import { LaunchApp } from "./navigation.tsx";
 import { PinCover } from "./pin-cover.tsx";
 import { pinKey, pinLimit, pinType, projectPath } from "./pin-model.ts";
 import type { Change, Room } from "./work.tsx";
@@ -50,6 +51,7 @@ function ItemLink({ workspace, pin }: { workspace: WorkspaceId; pin: Extract<Pin
 	const links = useLinks();
 	const target = { kind: "thing", workspace: pin.session ?? workspace, thing: pin.thing } as const;
 	const located = useLocate(target);
+	const launch = useContext(LaunchApp);
 	if (
 		located.kind !== "ready" ||
 		located.placement !== "here" ||
@@ -59,7 +61,25 @@ function ItemLink({ workspace, pin }: { workspace: WorkspaceId; pin: Extract<Pin
 	)
 		return <span>{located.kind === "loading" ? "Loading…" : "Item unavailable"}</span>;
 	return (
-		<a href={links.href(target)} title={located.row.name}>
+		<a
+			href={links.href(target)}
+			title={located.row.name}
+			onClick={(e) => {
+				if (
+					!launch ||
+					pinType(located.row) !== "Mini app" ||
+					e.defaultPrevented ||
+					e.button !== 0 ||
+					e.altKey ||
+					e.ctrlKey ||
+					e.metaKey ||
+					e.shiftKey
+				)
+					return;
+				e.preventDefault();
+				launch(target, located.row.name);
+			}}
+		>
 			<Item row={located.row} />
 		</a>
 	);
@@ -179,7 +199,7 @@ function Choose({
 					Done
 				</button>
 			</div>
-			<small>Choose an item from the project or a session. Pinning doesn’t grant access.</small>
+			<small>Pins are shared with board readers. Pinning doesn’t grant access to the item.</small>
 			<div className="ro-row">
 				<div className="ro-location">
 					<select

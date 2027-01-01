@@ -2,12 +2,32 @@ import { IconButton, Tooltip } from "@earendil-works/elanor-react";
 import { mayMake, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { AddIcon, AddThing, createPortal, useLinks, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import {
+	AddIcon,
+	AddThing,
+	createPortal,
+	HostedView,
+	NotAvailable,
+	type Target,
+	useLinks,
+	useLocate,
+	useWorkspace,
+} from "@earendil-works/pi-roam/v1/web";
 import { type RailRow, useSessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
 import { useDrawingApp } from "@earendil-works/pi-roam/v1/web/kit";
-import { type PaneId, PaneLayout, paneTree } from "@earendil-works/pi-roam/v1/web/layout";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+	activatePane,
+	applyPaneEdit,
+	closePanes,
+	openPane,
+	type PaneId,
+	PaneLayout,
+	type PaneNode,
+	paneTree,
+} from "@earendil-works/pi-roam/v1/web/layout";
+import { createContext, type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { SidebarPin } from "./contract.ts";
+import { pinType } from "./pin-model.ts";
 import { OverviewIcon, ProjectLink } from "./rail-pins.tsx";
 
 export function BoardIcon({ row }: { row: RailRow }) {
@@ -75,18 +95,70 @@ export function ProjectLine({ row }: { row: RailRow }) {
 	);
 }
 const pane = "overview" as PaneId;
-const tree = paneTree([pane]);
-const noop = () => {};
+type AppTarget = Extract<Target, { kind: "thing" }>;
+type AppTab = { pane: PaneId; target: AppTarget; title: string };
+export const LaunchApp = createContext<((target: AppTarget, title: string) => void) | undefined>(undefined);
+
+// Resolve the target again while open: a move, rename or loss of access must
+// not leave stale content or a private title in the tab strip.
+function AppBody({
+	app,
+	project,
+	rename,
+}: {
+	app: AppTab;
+	project: WorkspaceId;
+	rename: (id: PaneId, title: string) => void;
+}) {
+	const { target } = app;
+	const located = useLocate(target);
+	const [piece, setPiece] = useState<readonly string[]>([]);
+	const row =
+		located.kind === "ready" &&
+		located.placement === "here" &&
+		located.path.at(-1)?.workspace === target.workspace &&
+		(target.workspace === project || located.path.at(-2)?.workspace === project) &&
+		pinType(located.row) === "Mini app"
+			? located.row
+			: undefined;
+	const title = row?.name || "Mini app";
+	useLayoutEffect(() => rename(app.pane, title), [rename, app.pane, title]);
+	if (!row) return located.kind === "loading" ? null : <NotAvailable />;
+	return (
+		<div className="ro-mini-app">
+			<HostedView target={target} view={undefined} piece={piece} onPiece={setPiece} />
+		</div>
+	);
+}
+
 const MAKES = ["makes"] as const;
 
 // A board opened inside a session already has a tab, including its group's +.
-// Project homes and boards opened as the main window own a single native pane.
+// Project windows keep Overview and open sandboxed mini apps in native sibling tabs.
 export function OverviewPane({ workspace, children }: { workspace: WorkspaceId; children: ReactNode }) {
 	const tabs = useSessionTabs();
 	const coding = useDrawingApp() === CodingApp;
 	const held = useWorkspace(tabs ? undefined : workspace, MAKES);
 	const [adding, setAdding] = useState(false);
 	const start = useStartSession();
+	const [tree, layout] = useState<PaneNode>(() => paneTree([pane]));
+	const [focused, focus] = useState(pane);
+	const [apps, setApps] = useState<AppTab[]>([]);
+	const rename = useCallback(
+		(id: PaneId, title: string) =>
+			setApps((all) =>
+				all.some((a) => a.pane === id && a.title !== title)
+					? all.map((a) => (a.pane === id ? { ...a, title } : a))
+					: all,
+			),
+		[],
+	);
+	const launch = useCallback((target: AppTarget, title: string) => {
+		const id = `mini-${target.thing}` as PaneId;
+		setApps((all) => (all.some((a) => a.pane === id) ? all : [...all, { pane: id, title, target }]));
+		layout((current) => openPane(current, id));
+		focus(id);
+	}, []);
 	if (tabs) return children;
 	const mayAdd = held.kind === "ready" && held.held.data.makes.length > 0;
 	const close = () => setAdding(false);
@@ -107,12 +179,37 @@ export function OverviewPane({ workspace, children }: { workspace: WorkspaceId; 
 			<PaneLayout
 				tree={tree}
 				extendIntoTitleBar={coding ? true : undefined}
-				panes={[{ pane, title: "Overview", closable: false, content: children }]}
-				focused={pane}
+				panes={[
+					{
+						pane,
+						title: "Overview",
+						closable: false,
+						keepMounted: true,
+						content: <LaunchApp.Provider value={launch}>{children}</LaunchApp.Provider>,
+					},
+					...apps.map((app) => ({
+						pane: app.pane,
+						title: app.title,
+						closable: true,
+						keepMounted: true,
+						content: <AppBody app={app} project={workspace} rename={rename} />,
+					})),
+				]}
+				focused={focused}
 				groupEnd={mayAdd ? add : undefined}
-				onFocus={noop}
-				onClose={noop}
-				onChange={noop}
+				onFocus={(id) => {
+					layout((current) => activatePane(current, id));
+					focus(id);
+				}}
+				onClose={(ids) => {
+					const closed = ids.filter((id) => id !== pane);
+					const next = closePanes(tree, closed, focused);
+					setApps((all) => all.filter((app) => !closed.includes(app.pane)));
+					const to = closed.includes(focused) ? pane : (next.focus ?? pane);
+					layout(activatePane(next.tree, to));
+					focus(to);
+				}}
+				onChange={(edit) => layout((current) => applyPaneEdit(current, edit))}
 			/>
 			{mayAdd && adding && (
 				<AddThing

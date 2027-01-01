@@ -1,11 +1,17 @@
 import {
+	allow,
 	type Ctx,
+	constant,
 	defineFacet,
+	deny,
 	eq,
 	forbidden,
 	idOf,
+	invalid,
 	Locate,
+	mayMake,
 	method,
+	NO_THING,
 	NOT_ASKED,
 	obj,
 	type PiRoamPrincipal,
@@ -14,14 +20,27 @@ import {
 	query,
 	ShareList,
 	str,
+	type ThingId,
 	ThingsList,
+	Workspace,
 	type WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { Files } from "@earendil-works/pi-roam/v1/files";
 import { serveMarks, serveSelections, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { SessionDefaultsKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { Board, BoardId, BoardRows, type Pin, PinnedProjects, Seen, Sessions, SidebarPin } from "./contract.ts";
+import {
+	Board,
+	BoardId,
+	BoardRows,
+	FirstSave,
+	type Pin,
+	PinnedProjects,
+	Seen,
+	Sessions,
+	SidebarPin,
+} from "./contract.ts";
 import { apply, empty, type Member, type Mutation, participants, readBoard, type Snapshot } from "./model.ts";
 import { pinType, projectPath } from "./pin-model.ts";
 import { overview } from "./plugin.ts";
@@ -91,7 +110,85 @@ async function checkPin(pin: Pin, workspace: WorkspaceId, ctx: Ctx<PiRoamPrincip
 	});
 	if (entry.kind !== "file" || pathBelow(folder, entry.path)?.join("/") !== pin.path) throw unavailable();
 }
+
+type HumanCommand = Extract<Mutation, { actor: Member }>["command"];
+async function recipientFor(command: HumanCommand, workspace: WorkspaceId, thing: ThingId, ctx: Ctx<PiRoamPrincipal>) {
+	const recipientId =
+		command.op === "offer" || command.op === "requestReview" || command.op === "checkin"
+			? command.recipient
+			: (command.op === "assign" || command.op === "add") && command.assignment?.kind === "person"
+				? command.assignment.recipient
+				: undefined;
+
+	if (recipientId) {
+		const share = await ctx.get(ShareList, { workspace, thing });
+		const held = await share.list.watch(ctx);
+		try {
+			return participants(held.value.rows).find((p) => p.person === recipientId);
+		} finally {
+			await held.stop();
+		}
+	}
+}
+
+// Queue the check and native make across callers, not just tabs of one person.
+// Never create as the plugin: Workspace checks Make again at commit and the
+// new board performs its normal permission, recipient and revision checks.
+async function first(workspace: WorkspaceId, command: HumanCommand, ctx: Ctx<PiRoamPrincipal>) {
+	const actor = person(ctx);
+	const place = await ctx.get(Workspace, { workspace });
+	if (place.info.value.kind !== Project.name || !place.makeThing || !place.makes || !mayMake(place.makes.value, Board))
+		throw forbidden("Project editor required.");
+	if (command.op !== "pin" && command.op !== "pinItem" && command.op !== "add" && command.op !== "checkin")
+		throw invalid("args", "Choose an item to save.");
+	if (command.op === "pin" && !command.decision.text.trim()) throw invalid("args", "Enter a decision.");
+	if (command.op === "pinItem") await checkPin(command.pin, workspace, ctx);
+	const recipient = await recipientFor(command, workspace, NO_THING, ctx);
+	apply(empty(), { actor, recipient, command, revision: 0, manage: true }, Date.now());
+	const list = await ctx.get(ThingsList, { workspace, kind: Board.name, from: "here" });
+	const held = await list.list.watch(ctx);
+	try {
+		if (held.value.rows.some((r) => r.from === null))
+			throw invalid("args", "A board is now available. Review it and save again.");
+	} finally {
+		await held.stop();
+	}
+	const made = await place.makeThing({ kind: Board.name, name: "Overview", input: {} }, ctx);
+	const thing = made.thing as BoardId;
+	const ref = withTicks(await ctx.get(Board.contract, { workspace, thing }), "manage", "write");
+	if (!ref) throw forbidden("Board unavailable.");
+	if (command.op === "pin") await ref.pin({ revision: 0, decision: command.decision }, ctx);
+	else await ref.change({ revision: 0, command }, ctx);
+	return thing;
+}
 export default defineFacet((host) => {
+	const starting = new Map<WorkspaceId, Promise<void>>();
+	host.serve(
+		FirstSave,
+		({ workspace }) => ({
+			save: async (command, ctx) => {
+				const run = (starting.get(workspace) ?? Promise.resolve()).then(() => first(workspace, command, ctx));
+				const end = run.then(
+					() => {},
+					() => {},
+				);
+				starting.set(workspace, end);
+				try {
+					return await run;
+				} finally {
+					if (starting.get(workspace) === end) starting.delete(workspace);
+				}
+			},
+			// The first Add & start can finish before the page receives its board hold.
+			sent: async ({ board: thing, id, request }, ctx) => {
+				person(ctx);
+				const ref = withTicks(await ctx.get(Board.contract, { workspace, thing }), "write");
+				if (!ref) throw forbidden("Board unavailable.");
+				return ref.change({ revision: 0, command: { op: "sent", id, request } }, ctx);
+			},
+		}),
+		{ admit: (_params, p) => constant(p.kind === "person" ? allow({}) : deny("Overview: person required")) },
+	);
 	serveMarks(host, [Seen, SidebarPin]);
 	serveSelections(host, [Sessions, BoardRows, PinnedProjects]);
 	host.serve(Store, (_params, self) => {
@@ -134,22 +231,7 @@ export default defineFacet((host) => {
 						if (!granted.has("manage")) throw forbidden("Only board editors can pin items.");
 						await checkPin(command.pin, workspace, ctx);
 					}
-					const recipientId =
-						command.op === "offer" || command.op === "requestReview" || command.op === "checkin"
-							? command.recipient
-							: (command.op === "assign" || command.op === "add") && command.assignment?.kind === "person"
-								? command.assignment.recipient
-								: undefined;
-					let recipient: Member | undefined;
-					if (recipientId) {
-						const share = await ctx.get(ShareList, { workspace, thing });
-						const held = await share.list.watch(ctx);
-						try {
-							recipient = participants(held.value.rows).find((p) => p.person === recipientId);
-						} finally {
-							await held.stop();
-						}
-					}
+					const recipient = await recipientFor(command, workspace, thing, ctx);
 					return update({ actor, recipient, command, revision, manage: granted.has("manage") }, ctx);
 				},
 				pin: ({ decision, revision }, ctx) =>

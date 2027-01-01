@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { cp, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { it } from "node:test";
-import { BACKGROUND_CONTEXT as ctx, SelectionList, sessionOf, until, withTicks } from "@earendil-works/pi-roam/v1";
+import {
+	BACKGROUND_CONTEXT as ctx,
+	SelectionList,
+	sessionOf,
+	ThingsList,
+	until,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
 import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { WidgetKind } from "@earendil-works/pi-roam/v1/html-widgets";
@@ -19,7 +26,7 @@ import {
 	testModelProvider,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
-import { Board, type BoardId, PinnedProjects } from "../contract.ts";
+import { Board, type BoardId, FirstSave, PinnedProjects } from "../contract.ts";
 import type { Snapshot } from "../model.ts";
 import { fixture } from "./fixture.ts";
 
@@ -106,7 +113,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.click(fold);
 		await b.settled(link);
 		await b.click(row);
-		await b.settled("[data-coding-hosted-view] [data-pane-layout] [data-create-board]");
+		await b.settled("[data-coding-hosted-view] [data-pane-layout] [data-ro-empty] [data-ro-new]");
 		await b.settled("[data-coding-sidebar]");
 		await checkHeader();
 		await b.click("[data-ro-new-session]");
@@ -121,7 +128,7 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 		await b.click(`[data-coding-row="${empty}"]`);
 		await b.settled(`[data-ro-project="${empty}"]`);
 		await b.wait(`document.querySelector('.ro-head h2')?.innerText==='Research'`);
-		await b.settled("[data-create-board]");
+		await b.settled("[data-ro-empty] [data-ro-new]");
 		await b.click("[data-ro-add]");
 		const doc = `[data-things-add-thing="${empty}"] [data-things-make="${DocumentKind.name}"]`;
 		await b.settled(doc);
@@ -138,15 +145,21 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			`Array.from(document.querySelectorAll('[role=menuitem]')).find(e=>e.innerText.trim()==='Overview').click()`,
 		);
 		await b.settled("[data-coding-sidebar]");
-		await b.settled("[data-create-board]");
+		await b.settled("[data-ro-empty] [data-ro-new]");
 		await checkHeader();
 		assert.match(await b.text(".ro-sessions"), /Editing/);
 		assert.doesNotMatch(await b.text(".ro-sessions"), /Outside/);
-		await b.click("[data-create-board]");
+		assert.equal(await b.evaluate(`!!document.querySelector("[data-create-board], [data-ro-work]")`), false);
 		await reveal(b, "[data-ro-new]");
 		await b.click("[data-ro-new]");
 		await b.settled("[data-new-task]");
 		await b.settled(link);
+		assert.equal(await b.evaluate(`!!document.querySelector('[data-ro-work]')`), false);
+		await b.click("[data-new-task]");
+		await b.settled("textarea[name=capture]");
+		await b.type("textarea[name=capture]", "Proofread the introduction");
+		await b.enter();
+		await b.settled(".ro-task button");
 		await b.wait(`document.querySelector('[data-coding-level="${project}"] [data-ro-board]')`);
 		assert.equal(
 			(await b.evaluate<string>(`document.querySelector('[data-coding-level="${project}"]').innerText`)).match(
@@ -154,11 +167,6 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			)?.length,
 			1,
 		);
-		await b.click("[data-new-task]");
-		await b.settled("textarea[name=capture]");
-		await b.type("textarea[name=capture]", "Proofread the introduction");
-		await b.enter();
-		await b.settled(".ro-task button");
 		await b.reload();
 		await reveal(b, "[data-ro-view=board]");
 		await b.click("[data-ro-view=board]");
@@ -414,10 +422,51 @@ it("opens a real project in an isolated Pi, persists a board and offers only its
 			ctx,
 			{ principal: participant },
 		);
+		await server.host.root(
+			async (c) => {
+				const ref = withTicks(await c.get(WidgetKind.contract, { workspace: project, thing: widget }), "write");
+				assert(ref);
+				await ref.writeVersion({ html: "<main>Updated hiking estimate</main>" }, c);
+			},
+			ctx,
+			{ principal: page.as },
+		);
 		await reveal(b, ".ro-pins");
 		await b.click('.ro-pins [title="Hiking time"]');
 		await b.settled("[data-html-widgets-frame]");
-		await returnToBoard();
+		const mini = `[data-pane-tab="mini-${widget}"]`;
+		await b.settled(`${mini}[data-active]`);
+		assert.match(await b.text(mini), /Hiking time/);
+		await b.settled(`${band} [data-pane-tab=overview]`);
+		await b.settled('[data-html-widgets-version="2"]');
+		await b.click("[data-html-widgets-older]");
+		await b.settled('[data-html-widgets-version="1"]');
+		await b.settled("[data-html-widgets-frame]");
+		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "mini.png"));
+		await b.click("[data-pane-tab=overview]");
+		await reveal(b, '.ro-pins [title="Hiking time"]');
+		await b.click('.ro-pins [title="Hiking time"]');
+		await b.settled(`${mini}[data-active]`);
+		assert.equal(await b.evaluate(`document.querySelectorAll('[data-html-widgets-frame]').length`), 1);
+		await b.settled('[data-html-widgets-version="1"]');
+		await b.click("[data-html-widgets-newer]");
+		await b.settled('[data-html-widgets-version="2"]');
+		await b.click(`[data-pane-close="mini-${widget}"]`);
+		await b.settled("[data-pane-tab=overview][data-active]");
+		await b.wait(`!document.querySelector('[data-html-widgets-frame]')`);
+		await b.size(PHONE);
+		await b.settled("[data-pane-chip=overview]");
+		await reveal(b, '.ro-pins [title="Pack list"]');
+		await b.click('.ro-pins [title="Pack list"]');
+		await b.settled("[data-html-widgets-frame]");
+		await b.settled(`[data-pane-chip="mini-${checklist}"]`);
+		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "mini-phone.png"));
+		await b.click(`[data-pane-close="mini-${checklist}"]`);
+		await b.settled(".ro-brief-heading");
+		await b.wait(`!document.querySelector('[data-html-widgets-frame]')`);
+		await b.size(DESKTOP);
+		await b.settled("[data-pane-tab=overview]");
+
 		await reveal(b, ".ro-pins");
 		await b.click('.ro-pins [title="Trail notes"]');
 		await b.settled("[data-markdown-documents-view]");
@@ -928,9 +977,11 @@ it("shows an empty project to a viewer without offering creation", async (t) => 
 		);
 		await page.open(`/w/${store.pi}/${project}?app=pi.coding.app`);
 		await b.settled(`[data-ro-project="${project}"]`);
-		await b.wait(`document.querySelector('.ro-empty')?.innerText.includes('No board available')`);
+		await b.settled("[data-ro-empty] .ro-brief-heading");
 		assert.equal(
-			await b.evaluate(`!!document.querySelector('[data-ro-new-session],[data-ro-add],[data-create-board]')`),
+			await b.evaluate(
+				`!!document.querySelector('[data-ro-new-session],[data-ro-add],[data-create-board],[data-ro-new],[data-ro-pin-item]')`,
+			),
 			false,
 		);
 		const thing = await store.make({ workspace: project, kind: Board.name, name: "Overview", input: {}, by }, ctx);
@@ -1550,7 +1601,7 @@ it("pins a personal Overview in the sidebar with and without session pins", asyn
 		await page.open(path);
 		await b.settled(link);
 		await b.click(link);
-		await b.settled("[data-create-board]");
+		await b.settled("[data-ro-empty] [data-ro-new]");
 		await b.evaluate(`document.querySelector('${more}').focus()`);
 		await b.enter();
 		await b.settled(action);
@@ -1613,7 +1664,7 @@ it("pins a personal Overview in the sidebar with and without session pins", asyn
 		await b.reload();
 		await b.settled(`${shortcut} a`);
 		await b.click(`${shortcut} a`);
-		await b.settled("[data-create-board]");
+		await b.settled("[data-ro-empty] [data-ro-new]");
 		await b.settled(`${shortcut} a[aria-current=page]`);
 		if (!(await b.evaluate(`!!document.querySelector('${session}')`))) await b.click(fold);
 		await b.settled(session);
@@ -1672,7 +1723,7 @@ it("pins a personal Overview in the sidebar with and without session pins", asyn
 		await b.settled(`[data-coding-drawer] ${shortcut} [data-ro-more]`);
 		await b.wait(`!document.querySelector("[data-coding-drawer-kept]")?.getAnimations().length`);
 		await b.click(`${shortcut} a`);
-		await b.settled("[data-create-board]");
+		await b.settled("[data-ro-empty] [data-ro-new]");
 		await b.wait(`!document.querySelector('[data-coding-drawer]')`);
 		await b.size(DESKTOP);
 		await b.settled(`${shortcut} a`);
@@ -1880,6 +1931,165 @@ it("briefs across project sessions with no board, checks coverage and opens the 
 		assert.match(await b.text("[data-ro-coverage]"), /4 sessions included/);
 		assert.equal(await b.evaluate(`document.querySelectorAll('[aria-label="Model"] option').length`), 6);
 		assert(!(await b.evaluate(`!!document.querySelector('[data-ro-summary]')`)));
+		assert.deepEqual(b.errors, []);
+	} finally {
+		await page.close(ctx);
+	}
+});
+
+it("creates shared work only at first save, including pins and decisions, and serializes two editors", async (t) => {
+	const { source, dir } = await fixture(t);
+	const page = await openPage(
+		{
+			plugins: [source, TEST_MODEL_PROVIDER],
+			viewport: DESKTOP,
+			colorScheme: "light",
+			as: async (server, c) => person(server, { name: "Editor", in: [(await thingsStore(server.host, c)).pi] }, c),
+		},
+		ctx,
+	);
+	const { browser: b, server } = page;
+	try {
+		const store = await thingsStore(server.host, ctx);
+		const by = { kind: "plugin" as const, plugin: ids.plugin("test.maker") };
+		const project = (name: string) =>
+			store.makeWorkspace({ workspace: store.pi, kind: Project.name, name, input: { folder: dir }, by }, ctx);
+		const a = await project("Field guide"),
+			d = await project("Review"),
+			race = await project("Shared work");
+		const boards = (workspace: typeof a) =>
+			server.host.root(
+				async (c) => {
+					const ref = await c.get(ThingsList, { workspace, kind: Board.name, from: "here" });
+					const list = await ref.list.watch(c);
+					try {
+						return list.value.rows.map((r) => r.thing);
+					} finally {
+						await list.stop();
+					}
+				},
+				ctx,
+				{ principal: page.as },
+			);
+		const widget = await store.make(
+			{ workspace: a, kind: WidgetKind.name, name: "Field notebook", input: { html: "<main>Notes</main>" }, by },
+			ctx,
+		);
+		await page.open(`/w/${store.pi}/${a}?app=pi.coding.app`);
+		await b.settled("[data-ro-empty] [data-ro-new]");
+		await b.click("[data-ro-view=board]");
+		await b.settled(".ro-board");
+		await b.click("[data-ro-view=update]");
+		await b.settled(".ro-update");
+		await b.click("[data-ro-view=home]");
+		await b.click("[data-ro-pin-item]");
+		await b.settled(`[data-ro-choice="${widget}"]`);
+		assert.deepEqual(await boards(a), []);
+		if (process.env.OVERVIEW_SHOTS) await b.screenshot(join(process.env.OVERVIEW_SHOTS, "first-pin.png"));
+		await b.click(`[data-ro-choice="${widget}"]`);
+		await b.settled(".ro-pins a");
+		assert.equal((await boards(a)).length, 1);
+		await b.reload();
+		await b.settled(".ro-pins a");
+		assert.match(await b.text(".ro-pins"), /Field notebook/);
+		await page.open(`/w/${store.pi}/${d}?app=pi.coding.app`);
+		await b.settled("[data-ro-empty] [data-ro-new]");
+		await b.click("[data-ro-pin-item]");
+		await b.settled("[data-ro-pin]");
+		await b.click("[data-ro-pin]");
+		await b.settled("textarea[name=text]");
+		await b.type("textarea[name=text]", "Keep the route private.");
+		assert.deepEqual(await boards(d), []);
+		await b.click(".ro-detail button[type=submit]");
+		await b.settled(".ro-pin");
+		assert.match(await b.text(".ro-pin"), /Keep the route/);
+		assert.equal((await boards(d)).length, 1);
+		const editor = await person(server, { name: "Second editor", role: "editor", in: [store.pi] }, ctx);
+		const viewer = await person(server, { name: "Reader", role: "viewer", in: [store.pi] }, ctx);
+		const attempt = (principal: typeof page.as, text: string) =>
+			server.host.root(
+				async (c) => {
+					const first = await c.get(FirstSave, { workspace: race });
+					return first.save({ op: "pin", decision: { text } }, c);
+				},
+				ctx,
+				{ principal },
+			);
+		await assert.rejects(attempt(viewer, "Forbidden"));
+		await assert.rejects(attempt(editor, "  "));
+		await assert.rejects(
+			server.host.root(
+				async (c) =>
+					(await c.get(FirstSave, { workspace: race })).save(
+						{ op: "pinItem", pin: { kind: "thing", thing: widget } },
+						c,
+					),
+				ctx,
+				{ principal: page.as },
+			),
+		);
+		assert.deepEqual(await boards(race), []);
+		const results = await Promise.allSettled([attempt(editor, "Version A"), attempt(page.as, "Version B")]);
+		const wins = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+		assert.equal(wins.length, 1, JSON.stringify(results));
+		assert.deepEqual(await boards(race), wins);
+		const state = await server.host.root(
+			async (c) => {
+				const ref = withTicks(await c.get(Board.contract, { workspace: race, thing: wins[0]! }), "read");
+				assert(ref);
+				return JSON.parse(ref.snapshot.value) as Snapshot;
+			},
+			ctx,
+			{ principal: page.as },
+		);
+		assert.equal(state.revision, 1);
+		assert.equal(state.decision?.text, results[0]?.status === "fulfilled" ? "Version A" : "Version B");
+		const fresh = await project("First dispatch");
+		const provider = await testModelProvider(
+			server,
+			{ workspace: store.pi, by: page.as, script: ["Simulated receipt."] },
+			ctx,
+		);
+		const agent = await store.makeWorkspace(
+			{
+				workspace: fresh,
+				kind: SessionWorkspace.name,
+				name: "Research",
+				input: { model: { provider, model: ids.model("faux-1"), thinking: "off" } },
+				by,
+			},
+			ctx,
+		);
+		await page.open(`/w/${store.pi}/${fresh}?app=pi.coding.app`);
+		await b.settled("[data-ro-empty] [data-ro-new]");
+		await b.click("[data-ro-new]");
+		await b.settled("[data-new-task]");
+		await b.type("[data-new-task]", "Check distances");
+		await b.wait(`Array.from(document.querySelector('[name=assignee]').options).some(o=>o.textContent==='Research')`);
+		await b.evaluate(
+			`(()=>{const s=document.querySelector('[name=assignee]');s.value=Array.from(s.options).find(o=>o.textContent==='Research').value;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+		);
+		await b.settled("[data-ro-send]:enabled");
+		assert.deepEqual(await boards(fresh), []);
+		await b.click("[data-ro-send]");
+		await b.wait(
+			`document.querySelector('.ro-task')?.innerText.includes('Awaiting reply')||!!document.querySelector('.ro-overview [role=alert]')`,
+		);
+		assert.match(await b.text(".ro-overview"), /Awaiting reply/);
+		const committed = await boards(fresh);
+		assert.equal(committed.length, 1);
+		await server.host.root(
+			async (c) => {
+				const ref = withTicks(await c.get(Board.contract, { workspace: fresh, thing: committed[0]! }), "read");
+				assert(ref);
+				const snap = JSON.parse(ref.snapshot.value) as Snapshot;
+				assert.equal(snap.tasks.length, 1);
+				assert.equal(snap.tasks[0]?.brief?.sent, true);
+				assert.equal(snap.tasks[0]?.brief?.session, agent);
+			},
+			ctx,
+			{ principal: page.as },
+		);
 		assert.deepEqual(b.errors, []);
 	} finally {
 		await page.close(ctx);

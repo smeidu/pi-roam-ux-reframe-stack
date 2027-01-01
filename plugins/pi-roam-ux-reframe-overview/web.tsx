@@ -9,7 +9,6 @@ import {
 	thingPage,
 	useAction,
 	useLinks,
-	useMakeIn,
 	useMe,
 	useSelection,
 	useThing,
@@ -22,12 +21,12 @@ import { markOf, reasonOf, SessionMark } from "@earendil-works/pi-roam/v1/web/se
 import { useState } from "react";
 import { Board, type BoardId, BoardView, messages, OverviewView, Sessions } from "./contract.ts";
 import { ProjectHost, projectHome } from "./hosting.tsx";
-import { empty } from "./model.ts";
+
 import { BoardIcon, NewSession, OverviewPane, ProjectLine } from "./navigation.tsx";
 import { overview } from "./plugin.ts";
 import { OverviewIcon, PinnedOverviews } from "./rail-pins.tsx";
-import { Update } from "./update.tsx";
-import { PinTarget, type Room, type Section, Tabs, Work } from "./work.tsx";
+
+import { PinTarget, type Room, Work } from "./work.tsx";
 import "./overview.css";
 
 const READ = ["info", "makes"] as const;
@@ -177,86 +176,60 @@ type Props = { workspace: WorkspaceId; rooms: Room[]; sessions: React.ReactNode;
 function Dashboard({ create, ...view }: Props & { create: boolean }) {
 	const { workspace, sessions } = view;
 	const list = useThings(workspace, { kind: Board });
-	const action = useAction();
-	const make = useMakeIn();
 	const [choice, choose] = useState("");
-	const [section, show] = useState<Section>("home");
-	const own = list.kind === "ready" ? list.rows.filter((row) => row.from === null) : [];
-	const row = own.find((r) => r.thing === choice) ?? own[0];
-	if (row) {
-		const id = idOf(Board, row);
-		if (!id) return sessions;
-		return (
-			<>
-				{own.length > 1 && (
-					<label>
-						Board
-						<select value={id} onChange={(e) => choose(e.target.value)}>
-							{own.map((r) => (
-								<option key={r.thing} value={r.thing}>
-									{r.name}
-								</option>
-							))}
-						</select>
-					</label>
-				)}
-				<Shared key={id} {...view} id={id} />
-			</>
-		);
-	}
-	return (
-		<>
-			<Tabs view={section} switchTo={show} />
-			{section === "update" ? (
-				<Update workspace={workspace} board={empty()} pending={false} seen={0} open={() => show("home")} />
-			) : (
-				<div className={section === "home" ? "ro-split" : "ro-detail"}>
-					{section === "home" && sessions}
-					<section className="ro-empty">
-						<h3>Project work</h3>
-						{list.kind === "failed" ? (
-							<ErrorLine text={list.error} />
-						) : list.kind === "loading" ? (
-							"Looking for a board…"
-						) : list.kind === "ready" && create ? (
-							<>
-								<p>
-									Start a shared board for decisions, tasks and Pi drafts. People with Read access can see its
-									contents. No transcript is imported.
-								</p>
-								<button
-									className="ro-primary"
-									data-create-board=""
-									type="button"
-									disabled={action.pending}
-									onClick={() =>
-										void action.run((ctx) => make(workspace, Board, { name: "Overview", input: {} }, ctx))
-									}
-								>
-									Create shared board
-								</button>
-							</>
-						) : (
-							<p>No board available. Ask a project editor to create or share one.</p>
-						)}
-						<ErrorLine text={action.error} />
-					</section>
-				</div>
-			)}
-		</>
-	);
-}
-function Shared({ id, ...view }: Props & { id: BoardId }) {
-	const { workspace, sessions } = view;
-	const hold = useThing(Board, workspace, id, SNAPSHOT);
-	const me = useMe();
-	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
-	if (hold.kind !== "ready" || me?.kind !== "person")
+	if (list.kind !== "ready")
 		return (
 			<>
 				{sessions}
-				<p>{hold.kind === "loading" ? "Opening board…" : "Board unavailable."}</p>
+				{list.kind === "failed" && <ErrorLine text={list.error} />}
 			</>
 		);
-	return <Work key={id} {...view} id={id} me={me.person} held={hold.held} />;
+	const own = list.rows.filter((row) => row.from === null);
+	const row = own.find((r) => r.thing === choice) ?? own[0];
+	const id = row ? idOf(Board, row) : undefined;
+	if (row && !id) return sessions;
+	return (
+		<>
+			{own.length > 1 && (
+				<label>
+					Board
+					<select value={id} onChange={(e) => choose(e.target.value)}>
+						{own.map((r) => (
+							<option key={r.thing} value={r.thing}>
+								{r.name}
+							</option>
+						))}
+					</select>
+				</label>
+			)}
+			<Shared {...view} id={id} create={create} />
+		</>
+	);
+}
+function Shared({ id, create = false, ...view }: Props & { id?: BoardId; create?: boolean }) {
+	const { workspace, sessions } = view;
+	const hold = useThing(Board, workspace, id, SNAPSHOT);
+	const me = useMe();
+	// Keep the initial form mounted while its first save becomes a real board.
+	// A different existing board, or deletion, must never inherit another board's drafts.
+	const [visit, visitAt] = useState({ id, key: 0 });
+	if (visit.id !== id) visitAt({ id, key: visit.id ? visit.key + 1 : visit.key });
+	if (id && hold.kind === "failed") return <ErrorLine text={hold.error} />;
+	if (me?.kind !== "person" || (id && hold.kind === "unavailable"))
+		return (
+			<>
+				{sessions}
+				<p>Board unavailable.</p>
+			</>
+		);
+	return (
+		<Work
+			key={visit.key}
+			{...view}
+			id={id}
+			me={me.person}
+			held={id && hold.kind === "ready" ? hold.held : undefined}
+			create={create}
+		/>
+	);
 }
